@@ -19,9 +19,9 @@ LEFT, TOP, SIZE = 58, 31, 124
 CLOSE_POINTER, LIBRARY_SONGS = 0x030247DC, 0x030232CA
 
 
-def jpeg(color, size=300, **options):
+def jpeg(color, size=300, height=None, **options):
     file = io.BytesIO()
-    Image.new("RGB", (size, size), color).save(file, "JPEG", **options)
+    Image.new("RGB", (size, height or size), color).save(file, "JPEG", **options)
     return file.getvalue()
 
 
@@ -63,6 +63,20 @@ class CoverTests(unittest.TestCase):
         for size in (64, 300, 600, 1400):
             player = self.home(mp3(jpeg((200, 40, 90), size)))
             self.assert_color(player, (200, 40, 90))
+            self.assert_closed(player)
+
+    def test_covers_that_are_not_square_stay_inside_the_frame(self):
+        outside = np.ones((320, 240), bool)
+        outside[28:156] = False  # the rain moves here
+        outside[158:180] = False  # and the quote here
+        for width, height in ((600, 400), (400, 600), (900, 200)):
+            player = self.home(mp3(jpeg((200, 40, 90), width, height)))
+            lit = self.area(player)[..., 0] > 150
+            rows, columns = np.flatnonzero(lit.any(1)), np.flatnonzero(lit.any(0))
+            self.assertLessEqual(abs(rows[0] - (SIZE - 1 - rows[-1])), 2, (width, height))
+            self.assertTrue(len(columns) > 60)
+            plain = np.asarray(self.home(mp3()).screen())
+            self.assertTrue(np.array_equal(np.asarray(player.screen())[outside], plain[outside]))
             self.assert_closed(player)
 
     def test_songs_without_a_usable_cover_show_the_lute(self):

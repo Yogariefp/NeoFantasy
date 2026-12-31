@@ -242,7 +242,7 @@ static int open_cover(void)
     COVER_X = COVER_LEFT;
     COVER_Y = COVER_TOP;
     set_cover_mode(0);
-    set_cover_top(1);
+    set_cover_top(0); /* wide covers go in the middle */
     home.cover_file = open_song(SONG_NAMES, SONG_FOLDER, SONG_ENTRY - 1,
                                 SONG_SOURCE == 6 ? 1 : SONG_SOURCE == 8 ? 2 : 3, READ_MODE);
     if (home.cover_file == -1)

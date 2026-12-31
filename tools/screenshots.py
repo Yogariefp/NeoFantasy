@@ -86,7 +86,7 @@ def main():
     length = bytes(len(frame) >> shift & 127 for shift in (21, 14, 7, 0))
     player = Player(bytes(image.data))
     player.open_home()
-    player.play("The Green Between", song=b"ID3\x03\0\0" + length + frame + bytes(8000),
+    player.play("The Green Between", song=b"ID3\x03\0\0" + length + frame + b"\xff\xfb\x90\0" * 2000,
                 file="a.mp3")
     player.run(1600)
     player.screen().save(folder / "home-playing.png")
