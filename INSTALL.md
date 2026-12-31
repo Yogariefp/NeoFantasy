@@ -1,23 +1,25 @@
 # Install NeoFantasy
 
-These steps follow from studying the official V1.37 firmware. They have **not been tested on a player yet**.
+Version 210 **has not been tested on a player yet**. Version 201 was installed this way on one player running the official V1.37 firmware: one file copied to internal storage, with no extra tools.
 
 ## Before you start
 
-- The player must be running Fosi Audio's official firmware.
+- The player must be running Fosi Audio's official firmware or an earlier NeoFantasy. This method does not work from custom firmware such as NeoPod: restore the official firmware through recovery mode first.
 - Charge the battery and back up your files.
 - Keep the official update file, so you can go back.
+- Check the download. In PowerShell, run `Get-FileHash DP3_V210.IMG` and compare the result with `SHA256SUMS.txt`. If they differ, don't install the file.
 
 ## Install
 
 1. Connect the player to your computer and choose **USB Data Copy**.
 2. Open the player's **internal storage**, not the microSD card.
+   If the computer shows only the microSD card, stop here. Installing from the microSD card is not supported by the start-up update check found in V1.37.
 3. Delete any other `DP3_V###.IMG` or `RKNANOFW.IMG` file there. The player picks the highest number.
-4. Copy `DP3_V201.IMG` to the top level, not into a folder.
+4. Copy `DP3_V210.IMG` to the top level, not into a folder.
 5. Eject the player safely and unplug it.
 6. Turn the player off and on. Leave it alone until the update finishes.
-7. For the full look, choose **English** and the **dark** theme.
+7. For the fantasy names, choose **English** or **BahasaIndonesia**.
 
 ## Go back to the official firmware
 
-Copy the official file to internal storage the same way. If the player doesn't start, use recovery mode to install the official file.
+Delete the NeoFantasy file from internal storage if it is still there, then copy the official file the same way. If the player doesn't start, use recovery mode to install the official file.

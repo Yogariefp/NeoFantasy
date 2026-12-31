@@ -9,9 +9,11 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 
+import artwork  # noqa: E402
 import build  # noqa: E402
-from dapimage import HEADER, DapImage, crc32  # noqa: E402
-from names import NAMES  # noqa: E402
+import home  # noqa: E402
+from dapimage import HEADER, DapImage, crc32, to_rgb  # noqa: E402
+from names import LANGUAGES  # noqa: E402
 
 STOCK = ROOT / "stock" / "DP3_V137.img"
 
@@ -22,6 +24,9 @@ class BuildTests(unittest.TestCase):
         cls.stock = DapImage.open_stock(STOCK)
         cls.data = build.build(STOCK)
         cls.image = DapImage(cls.data)
+        cls.painted = {*build.SHARED_PARTS, *build.DARK_PARTS,
+                       *build.WALLPAPERS, *build.PICKER, *build.CHARGING, *build.CLOCK,
+                       *build.CLOCK_ACCENT, build.BOOT, build.FAREWELL} - set(build.BATTERIES)
 
     def test_checksum_matches_the_official_file(self):
         self.assertEqual(crc32(self.stock.data[:-4]), self.stock.word(len(self.stock.data) - 4))
@@ -39,31 +44,76 @@ class BuildTests(unittest.TestCase):
         for offset in build.ACCENT_CODE:
             allowed[offset:offset + 4] = True
         text = self.image.text_offset
-        block = text + self.image.word(text + 2 + 4 * build.ENGLISH)
-        for entry in NAMES:
-            end = block + (entry + 1) * build.SLOT_BYTES
-            allowed[end - build.SLOT_BYTES + build.SLOT_TEXT:end] = True
-        for index in (*build.SHARED_PARTS, *build.DARK_PARTS, *build.WALLPAPERS, *build.PICKER,
-                      build.BOOT):
+        for language, names in LANGUAGES.items():
+            block = text + self.image.word(text + 2 + 4 * language)
+            for entry in names:
+                end = block + (entry + 1) * build.SLOT_BYTES
+                allowed[end - build.SLOT_BYTES + build.SLOT_TEXT:end] = True
+        for module, address, _, _ in build.DARK_ONLY:
+            offset, start, _ = self.stock.module(module)
+            allowed[offset + address - start:offset + address - start + 4] = True
+        for table in (0x208 + 32 * home.HOME_MODULE, self.image.copy_offset + 0x208
+                      + 32 * home.HOME_MODULE):
+            allowed[table:table + 12] = table < 0x1000
+        cover = self.image.picture_offset + 32 + 16 * home.COVER
+        allowed[cover:cover + 16] = True
+        allowed[slice(*self.stock.free_space())] = True
+        for index in self.painted:
             picture = self.image.pictures[index]
             allowed[picture.offset:picture.offset + picture.size] = True
         changed = np.frombuffer(self.data, np.uint8) != np.frombuffer(self.stock.data, np.uint8)
         self.assertEqual(np.flatnonzero(changed & ~allowed).tolist(), [])
 
     def test_transparent_areas_stay_the_same(self):
-        for index in (*build.SHARED_PARTS, *build.DARK_PARTS):
+        for index in self.painted - {*build.CLOCK, *build.CLOCK_ACCENT}:
             before, after = self.stock.pixels(index), self.image.pixels(index)
             self.assertTrue(np.array_equal(before == build.KEY, after == build.KEY), index)
 
+    def test_clock_digits_keep_a_transparent_background(self):
+        for index in (*build.CLOCK, *build.CLOCK_ACCENT):
+            pixels = self.image.pixels(index)
+            self.assertEqual(int(pixels[0, 0]), build.KEY, index)
+            self.assertTrue((pixels != build.KEY).any(), index)
+
     def test_accent_instruction_encodes_the_colour(self):
-        self.assertEqual(build.movw(0, build.STOCK_ACCENT).hex(), "4ff22020")
-        first, second = struct.unpack("<HH", build.movw(0, build.ACCENT))
-        value = (first & 15) << 12 | (first >> 10 & 1) << 11 | (second >> 12 & 7) << 8 | second & 255
-        self.assertEqual((value, second >> 8 & 15), (build.ACCENT, 0))
+        self.assertEqual(build.movw(0, 0xF220).hex(), "4ff22020")
+        color = build.accent()
+        self.assertNotEqual(color, build.KEY)
+        first, second = struct.unpack("<HH", build.movw(0, color))
+        value = ((first & 15) << 12 | (first >> 10 & 1) << 11 | (second >> 12 & 7) << 8
+                 | second & 255)
+        self.assertEqual((value, second >> 8 & 15), (color, 0))
+
+    def test_charging_flask_fills_up(self):
+        gem = np.array(artwork.GEM)
+        filled = []
+        for index in build.CHARGING:
+            distance = np.abs(to_rgb(self.image.pixels(index)).astype(int) - gem).max(-1)
+            filled.append(int((distance < 12).sum()))
+        self.assertEqual(filled, sorted(set(filled)))
+
+    def test_updater_keeps_its_memory_and_writes_the_new_code(self):
+        offset, address, length = self.image.module(home.HOME_MODULE)
+        _, writer, writer_length = self.stock.module(8)
+        module = self.image.data[offset:offset + length]
+        self.assertFalse(any(module[writer - address:home.CODE_START - address]))
+        self.assertLessEqual(writer + writer_length, home.CODE_START)
+        self.assertLessEqual(address + length, home.CODE_END)
+        written = (self.image.copy_offset + 0x104000) & 0xFFF00000  # as in the official updater
+        self.assertEqual(written, len(self.data) - 4)
+        self.assertLessEqual(self.image.used_until or offset + length, written)
+
+    def test_only_the_jump_changes_in_the_official_home_module(self):
+        old, address, length = self.stock.module(home.HOME_MODULE)
+        new = self.image.module(home.HOME_MODULE)[0]
+        changed = [i for i in range(length) if self.stock.data[old + i] != self.data[new + i]]
+        paint = home.OFFICIAL_PAINT - address
+        self.assertTrue(changed and set(changed) <= set(range(paint, paint + 4)))
 
     def test_new_names_are_not_much_longer(self):
-        for old, new in NAMES.values():
-            self.assertLessEqual(len(new), len(old) + 4, new)
+        for names in LANGUAGES.values():
+            for old, new in names.values():
+                self.assertLessEqual(len(new), len(old) + 4, new)
 
 
 if __name__ == "__main__":

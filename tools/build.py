@@ -1,32 +1,39 @@
 """Build the NeoFantasy update image from the official DAP Neo V1.37 image.
 
-    python tools/build.py stock/DP3_V137.img build/DP3_V201.IMG
+    python tools/build.py stock/DP3_V137.img release
 """
+import argparse
 import hashlib
 import struct
-import sys
 from pathlib import Path
 
 import numpy as np
 
 import artwork
 from dapimage import DapImage, to_565, to_rgb
-from names import NAMES
+from home import add_home
+from names import LANGUAGES
 
-ENGLISH = 2
 SLOT_BYTES, SLOT_TEXT = 258, 58
 KEY = 0xF800  # shown as transparent
-STOCK_ACCENT = 0xF220
-ACCENT = int(to_565(np.array(artwork.EMERALD)))
+VERSION = 210
 BUILD_DATE = (0x2026, 0x1231)
-DARK_PARTS = range(129, 293)
-SHARED_PARTS = tuple(range(0, 1)) + (5, 11) + tuple(range(16, 40)) + (125, 126, 128)
-BATTERIES = range(145, 155)
+SHARED_PARTS = (0, 5, 11, *range(38, 40), 125, 126)
+DARK_PARTS = tuple(range(129, 293))
+# Battery pictures keep their warning colours.
+BATTERIES = (137, *range(145, 155))
 WALLPAPERS, PICKER = (2, 3, 4), (12, 13, 14, 15)
-BOOT, ALBUM = 127, 138
+CHARGING = (6, 7, 8, 9, 10)
+CLOCK, CLOCK_ACCENT = tuple(range(16, 27)), tuple(range(27, 38))
+SPINNER = tuple(range(209, 218))
+BOOT, FAREWELL, ALBUM = 127, 128, 138
 ALBUM_SQUARE = (22, 35, 146)
-# movw r0, #0xF220: the dark theme's accent, set at start-up and again when the theme changes.
-ACCENT_CODE = (0x3EC9C, 0x3F63C)
+# movw r0, #colour: the accent of the dark theme, set in two places.
+ACCENT_CODE = {0x3EC9C: 0xF220, 0x3F63C: 0xF220}
+# The two places that choose the theme: reading the saved settings, and the settings menu.
+# (module, address, official code, new code)
+DARK_ONLY = ((1, 0x0307E214, "94f8d802", "002000bf"),  # movs r0, #0; nop
+             (32, 0x0307E868, "84f8d852", "aff30080"))  # nop.w
 
 
 def movw(register, value):
@@ -34,20 +41,25 @@ def movw(register, value):
     return struct.pack("<HH", first, (value >> 8 & 7) << 12 | register << 8 | value & 0xFF)
 
 
+def accent():
+    return int(to_565(np.array(artwork.GEM)))
+
+
 def rename_menus(image):
     table = image.text_offset
-    block = table + image.word(table + 2 + 4 * ENGLISH)
-    for entry, (old, new) in NAMES.items():
-        start = block + entry * SLOT_BYTES + SLOT_TEXT
-        end = start + SLOT_BYTES - SLOT_TEXT
-        current = image.data[start:end].decode("utf-16-le").split("\0")[0]
-        if current != old:
-            raise ValueError(f"text {entry} is {current!r}, expected {old!r}")
-        image.data[start:end] = new.encode("utf-16-le").ljust(end - start, b"\0")
+    for language, names in LANGUAGES.items():
+        block = table + image.word(table + 2 + 4 * language)
+        for entry, (old, new) in names.items():
+            start = block + entry * SLOT_BYTES + SLOT_TEXT
+            end = start + SLOT_BYTES - SLOT_TEXT
+            current = image.data[start:end].decode("utf-16-le").split("\0")[0]
+            if current != old:
+                raise ValueError(f"text {entry} is {current!r}, expected {old!r}")
+            image.data[start:end] = new.encode("utf-16-le").ljust(end - start, b"\0")
 
 
 def recolor(pixels):
-    """Turn orange into emerald and light greys into mint. Dark fills must stay as they are."""
+    """Turn orange into emerald and tint light greys. Dark fills must stay as they are."""
     rgb = to_rgb(pixels).astype(np.float64)
     red, green, blue = rgb[..., 0], rgb[..., 1], rgb[..., 2]
     key = pixels == KEY
@@ -57,10 +69,10 @@ def recolor(pixels):
     result = rgb.copy()
     # Edges of orange shapes blend to white or to the dark background, so mix the same way.
     whiteness = (blue / np.maximum(red, 1))[..., None]
-    result[orange] = (light[..., None] * ((1 - whiteness) * np.array(artwork.EMERALD)
+    result[orange] = (light[..., None] * ((1 - whiteness) * np.array(artwork.GEM)
                                           + whiteness * 255))[orange]
     soft = grey & (light > 0.35) & ~key
-    result[soft] = (light[..., None] * np.array(artwork.MINT) / max(artwork.MINT) * 255)[soft]
+    result[soft] = (light[..., None] * np.array(artwork.LIGHT) / max(artwork.LIGHT) * 255)[soft]
     output = to_565(np.clip(result, 0, 255).astype(np.uint8))
     output[output == KEY] = KEY + 1
     untouched = key | ~(orange | soft)
@@ -69,16 +81,31 @@ def recolor(pixels):
 
 
 def paint(image):
-    for index in (*SHARED_PARTS, *DARK_PARTS):
+    def put(index, picture):
+        image.set_pixels(index, to_565(artwork.as_array(picture)))
+
+    for index in SHARED_PARTS + DARK_PARTS:
         if index not in BATTERIES and image.pictures[index].width > 1:
             image.set_pixels(index, recolor(image.pixels(index)))
+
     wallpapers = (artwork.castle(), artwork.rune_rain(), artwork.dragon())
     for index, wallpaper in zip(WALLPAPERS, wallpapers):
-        image.set_pixels(index, to_565(artwork.as_array(wallpaper)))
+        put(index, wallpaper)
     for number, index in enumerate(PICKER):
-        sheet = artwork.wallpaper_picker(number, to_rgb(image.pixels(index)), wallpapers)
-        image.set_pixels(index, to_565(artwork.as_array(sheet)))
-    image.set_pixels(BOOT, to_565(artwork.as_array(artwork.boot())))
+        put(index, artwork.wallpaper_picker(number, to_rgb(image.pixels(index)), wallpapers))
+
+    put(BOOT, artwork.boot())
+    put(FAREWELL, artwork.farewell())
+    for level, index in enumerate(CHARGING):
+        put(index, artwork.potion(level))
+    for frame, index in enumerate(SPINNER):
+        put(index, artwork.spinner(frame, tuple(map(int, to_rgb(image.pixels(index))[0, 0])),
+                                   artwork.LIGHT))
+    for indexes, color in ((CLOCK, artwork.LIGHT), (CLOCK_ACCENT, artwork.GEM)):
+        for text, index in zip("0123456789:", indexes):
+            picture = image.pictures[index]
+            rgb, drawn = artwork.clock_digit(text, picture.width, picture.height, color)
+            image.set_pixels(index, np.where(drawn, to_565(rgb), KEY).astype(np.uint16))
     x, y, size = ALBUM_SQUARE
     album = image.pixels(ALBUM)
     album[y:y + size, x:x + size] = to_565(artwork.as_array(artwork.cover(size)))
@@ -86,10 +113,19 @@ def paint(image):
 
 
 def set_accent(image):
-    for offset in ACCENT_CODE:
-        if image.data[offset:offset + 4] != movw(0, STOCK_ACCENT):
+    for offset, stock_color in ACCENT_CODE.items():
+        if image.data[offset:offset + 4] != movw(0, stock_color):
             raise ValueError(f"unexpected code at {offset:#x}")
-        image.data[offset:offset + 4] = movw(0, ACCENT)
+        image.data[offset:offset + 4] = movw(0, accent())
+
+
+def keep_dark_theme(image):
+    for module, address, old, new in DARK_ONLY:
+        offset, start, _ = image.module(module)
+        offset += address - start
+        if image.data[offset:offset + 4] != bytes.fromhex(old):
+            raise ValueError(f"unexpected code at {address:#x}")
+        image.data[offset:offset + 4] = bytes.fromhex(new)
 
 
 def build(stock_path):
@@ -97,6 +133,8 @@ def build(stock_path):
     rename_menus(image)
     paint(image)
     set_accent(image)
+    keep_dark_theme(image)
+    add_home(image)
     struct.pack_into("<HH", image.data, 0, *BUILD_DATE)
     data = image.finish()
     if not DapImage(data).is_valid():
@@ -105,11 +143,17 @@ def build(stock_path):
 
 
 def main():
-    stock, output = map(Path, sys.argv[1:3])
-    data = build(stock)
-    output.parent.mkdir(parents=True, exist_ok=True)
+    parser = argparse.ArgumentParser(description="Build a NeoFantasy update image.")
+    parser.add_argument("stock", type=Path, help="the official V1.37 update file")
+    parser.add_argument("folder", type=Path, help="where to save the result")
+    options = parser.parse_args()
+    data = build(options.stock)
+    options.folder.mkdir(parents=True, exist_ok=True)
+    output = options.folder / f"DP3_V{VERSION}.IMG"
     output.write_bytes(data)
-    print(f"{output}  {len(data)} bytes  SHA-256 {hashlib.sha256(data).hexdigest()}")
+    checksum = f"{hashlib.sha256(data).hexdigest()}  {output.name}\n"
+    (options.folder / "SHA256SUMS.txt").write_text(checksum, newline="\n")
+    print(checksum, end="")
 
 
 if __name__ == "__main__":

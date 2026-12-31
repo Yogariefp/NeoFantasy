@@ -1,2 +1,4 @@
 numpy
 pillow
+ziglang==0.17.1
+unicorn==2.1.4

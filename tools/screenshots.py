@@ -1,13 +1,17 @@
-"""Save the README pictures from a finished image: screenshots.py IMAGE OUTPUT_FOLDER
+"""Save the README pictures: screenshots.py IMAGE OUTPUT_FOLDER
 
-These are the pictures stored in the update file, not photos of a running player.
+The home screen comes from the emulator, the rest from the pictures stored in the update file.
+None are photos of a running player.
 """
 import sys
 from pathlib import Path
 
+import numpy as np
 from PIL import Image
 
+import build
 from dapimage import DapImage, to_rgb
+from emulator import WHEEL_DOWN, Player
 
 SCREENS = {"boot": 127, "castle": 2, "rune-rain": 3, "dragon": 4, "default-cover": 138}
 PICKER = (12, 13, 14, 15)
@@ -21,7 +25,8 @@ def main():
     folder.mkdir(parents=True, exist_ok=True)
 
     def picture(index):
-        return Image.fromarray(to_rgb(image.pixels(index)))
+        pixels = image.pixels(index)
+        return Image.fromarray(to_rgb(np.where(pixels == build.KEY, 0, pixels).astype(np.uint16)))
 
     for name, index in SCREENS.items():
         picture(index).save(folder / f"{name}.png")
@@ -35,6 +40,33 @@ def main():
     for slot, index in enumerate(ICONS):
         icons.paste(picture(index), (GAP + slot % 6 * 40, GAP + slot // 6 * 40))
     icons.resize((icons.width * 2, icons.height * 2), Image.NEAREST).save(folder / "controls.png")
+
+    charging = Image.new("RGB", (5 * 88, 136))
+    for level, index in enumerate(build.CHARGING):
+        charging.paste(picture(index).crop((76, 76, 164, 212)), (level * 88, 0))
+    charging.save(folder / "charging.png")
+
+    clock = Image.new("RGB", (23 * 4 + 11, 40))
+    left = 0
+    for index in (build.CLOCK[2], build.CLOCK[1], build.CLOCK[10], build.CLOCK[4], build.CLOCK[7]):
+        clock.paste(picture(index), (left, 0))
+        left += image.pictures[index].width
+    clock.resize((clock.width * 2, clock.height * 2), Image.NEAREST).save(folder / "clock.png")
+
+    frames = [picture(index).resize((96, 96), Image.NEAREST) for index in build.SPINNER[:8]]
+    frames[0].save(folder / "loading.gif", save_all=True, append_images=frames[1:], duration=120,
+                   loop=0)
+
+    player = Player(bytes(image.data))
+    player.open_home()
+    scene = []
+    for moment in range(56):
+        player.run(120)
+        if moment in (40, 44, 48):
+            player.press(WHEEL_DOWN)
+        scene.append(player.screen().quantize(64))
+    scene[36].convert("RGB").save(folder / "home.png")
+    scene[0].save(folder / "home.gif", save_all=True, append_images=scene[1:], duration=120, loop=0)
 
 
 if __name__ == "__main__":

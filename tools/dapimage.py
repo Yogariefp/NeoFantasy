@@ -56,6 +56,7 @@ class DapImage:
         self.text_offset, self.text_length = self.word(0xF8), self.word(0xFC)
         self.picture_offset, self.picture_length = self.word(0x14C), self.word(0x150)
         self.pictures = self._read_pictures()
+        self.used_until = 0
 
     @classmethod
     def open_stock(cls, path):
@@ -76,8 +77,8 @@ class DapImage:
         for index in range(self.word(base + 16)):
             width, height, _, size, offset = struct.unpack_from("<HHIII", self.data,
                                                                 base + 32 + 16 * index)
-            if offset + size > self.picture_length:
-                raise ValueError(f"picture {index} ends outside the picture table")
+            if base + offset + size > len(self.data) - 4:
+                raise ValueError(f"picture {index} ends outside the file")
             pictures.append(Picture(index, width, height, size, base + offset))
         return pictures
 
@@ -94,6 +95,45 @@ class DapImage:
         if pixels.shape != (picture.height, picture.width):
             raise ValueError(f"picture {index} must stay {picture.width}x{picture.height}")
         self.data[picture.offset:picture.offset + picture.size] = pixels.astype(">u2").tobytes()
+
+    def free_space(self):
+        """Where the unused end of the file begins and ends. The updater writes it to flash too."""
+        return self.copy_offset + HEADER, len(self.data) - 4
+
+    def append(self, data):
+        """Store data in the unused end of the file, on a sector boundary, and return its offset."""
+        start, end = self.free_space()
+        start = max(start, self.used_until)
+        if start + len(data) > end or any(self.data[start:start + len(data)]):
+            raise ValueError("the unused end of the file is too small")
+        self.data[start:start + len(data)] = data
+        self.used_until = (start + len(data) + 511) // 512 * 512
+        return start
+
+    def replace_placeholder(self, index, pixels):
+        """Give one of the 1x1 placeholder pictures a real picture."""
+        if (self.pictures[index].width, self.pictures[index].height) != (1, 1):
+            raise ValueError(f"picture {index} is in use")
+        height, width = pixels.shape
+        offset = self.append(pixels.astype(">u2").tobytes())
+        entry = self.picture_offset + 32 + 16 * index
+        struct.pack_into("<HH", self.data, entry, width, height)
+        struct.pack_into("<II", self.data, entry + 8, width * height * 2,
+                         offset - self.picture_offset)
+        self.pictures[index] = Picture(index, width, height, width * height * 2, offset)
+
+    def module(self, number):
+        """A code module's place in the file, its address in memory and its length."""
+        base = self.word(0x200)
+        load, address, length = struct.unpack_from("<III", self.data, 0x208 + 32 * number)
+        return load - base + 0x200, address, length
+
+    def move_module(self, number, code):
+        """Store a longer version of a module at the end of the file. Its address stays the same."""
+        offset = self.append(code)
+        entry = 0x208 + 32 * number
+        struct.pack_into("<I", self.data, entry, offset - 0x200 + self.word(0x200))
+        struct.pack_into("<I", self.data, entry + 8, len(code))
 
     def is_valid(self):
         copy = self.data[self.copy_offset:self.copy_offset + HEADER]

@@ -8,8 +8,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 FONTS = Path(__file__).resolve().parents[1] / "assets" / "fonts" / "jetbrains-mono"
 WIDTH, HEIGHT = 240, 320
-NIGHT, DEEP, MOSS = (3, 9, 9), (6, 26, 24), (12, 54, 44)
-EMERALD, MINT, GOLD = (16, 144, 90), (190, 246, 214), (238, 190, 92)
+GOLD = (238, 190, 92)
 
 # Each rune is a list of strokes on a 4 x 6 grid.
 RUNES = (
@@ -25,12 +24,18 @@ RUNES = (
 )
 
 
+GEM, LIGHT = (16, 144, 90), (190, 246, 214)  # emerald, and the tint of light parts
+
+
 def font(size, bold=True):
     return ImageFont.truetype(FONTS / f"JetBrainsMono-{'Bold' if bold else 'Medium'}.ttf", size)
 
 
 def mix(first, second, amount):
     return tuple(round(a + (b - a) * amount) for a, b in zip(first, second))
+
+
+NIGHT, DEEP, MOSS = (mix((2, 5, 7), GEM, amount) for amount in (0.03, 0.14, 0.32))
 
 
 def draw_rune(draw, rune, x, y, scale, color, width=1):
@@ -50,7 +55,7 @@ def stars(draw, count, bottom, seed):
     dice = random.Random(seed)
     for _ in range(count):
         x, y = dice.randrange(WIDTH), dice.randrange(bottom)
-        draw.point((x, y), mix(DEEP, MINT, dice.uniform(0.3, 1)))
+        draw.point((x, y), mix(DEEP, LIGHT, dice.uniform(0.3, 1)))
 
 
 def ridge(draw, base, height, color, seed):
@@ -79,13 +84,13 @@ def spire(draw, x, top, width, bottom, color, light):
 
 
 def castle():
-    image, draw = sky(NIGHT, (14, 66, 56))
+    image, draw = sky(NIGHT, mix(NIGHT, GEM, 0.42))
     stars(draw, 110, 210, 7)
-    draw.ellipse((150, 96, 206, 152), mix(MINT, GOLD, 0.25))
+    draw.ellipse((150, 96, 206, 152), mix(LIGHT, GOLD, 0.25))
     for x, y, size in ((164, 110, 9), (182, 126, 12), (170, 134, 5)):
-        draw.ellipse((x, y, x + size, y + size), mix(MINT, EMERALD, 0.2))
-    ridge(draw, 238, 40, (10, 48, 42), 3)
-    wall = (4, 20, 19)
+        draw.ellipse((x, y, x + size, y + size), mix(LIGHT, GEM, 0.2))
+    ridge(draw, 238, 40, mix(NIGHT, GEM, 0.3), 3)
+    wall = mix(NIGHT, GEM, 0.09)
     draw.rectangle((62, 226, 178, 280), wall)
     for left in range(62, 178, 10):
         draw.rectangle((left, 220, left + 5, 226), wall)
@@ -108,22 +113,22 @@ def rune_rain():
             age = head - row
             if 0 <= age < length:
                 strength = 1 - age / length
-                color = MINT if age == 0 else mix(NIGHT, EMERALD, strength)
+                color = LIGHT if age == 0 else mix(NIGHT, GEM, strength)
                 draw_rune(draw, dice.randrange(len(RUNES)), 5 + column * 16, 3 + row * 15, 1.6,
                           color)
     return image
 
 
 def dragon():
-    image, draw = sky((4, 14, 20), (18, 78, 60))
+    image, draw = sky(NIGHT, mix(NIGHT, GEM, 0.5))
     stars(draw, 90, 180, 19)
     for band in range(3):
         for x in range(WIDTH):
             y = 104 + band * 20 + 12 * math.sin(x / 34 + band * 1.7)
             for step in range(22):
                 at = (x, int(y) + step)
-                image.putpixel(at, mix(image.getpixel(at), EMERALD, 0.45 * (1 - step / 22)))
-    body = (3, 16, 18)
+                image.putpixel(at, mix(image.getpixel(at), GEM, 0.45 * (1 - step / 22)))
+    body = mix(NIGHT, GEM, 0.07)
     draw.polygon(((116, 168), (60, 132), (22, 142), (44, 152), (40, 168), (64, 164), (72, 180),
                   (92, 172), (108, 186)), body)
     draw.polygon(((126, 168), (178, 126), (220, 130), (198, 144), (206, 160), (180, 158),
@@ -131,8 +136,8 @@ def dragon():
     draw.polygon(((112, 170), (120, 150), (134, 142), (150, 146), (140, 152), (132, 160),
                   (134, 186), (124, 206), (104, 222), (82, 226), (102, 212), (112, 194)), body)
     draw.point((139, 147), GOLD)
-    ridge(draw, 244, 44, (8, 42, 38), 5)
-    ridge(draw, 276, 30, (5, 26, 26), 8)
+    ridge(draw, 244, 44, mix(NIGHT, GEM, 0.27), 5)
+    ridge(draw, 276, 30, mix(NIGHT, GEM, 0.15), 8)
     ridge(draw, 304, 14, NIGHT, 21)
     return image
 
@@ -147,27 +152,102 @@ def boot():
     for index in range(12):
         angle = index * math.tau / 12
         x, y = 120 + 56 * math.sin(angle), 116 - 56 * math.cos(angle)
-        draw_rune(draw, index % len(RUNES), x - 4, y - 6, 2, MINT if index % 3 == 0 else EMERALD)
-    draw.ellipse((78, 74, 162, 158), outline=EMERALD)
-    draw.polygon(((120, 84), (150, 116), (120, 148), (90, 116)), DEEP, MINT)
-    draw_rune(draw, 3, 112, 101, 5, MINT, 3)
-    centered(draw, 200, "NeoFantasy", font(28), MINT)
-    centered(draw, 240, "the bards are waking", font(12, False), EMERALD)
+        draw_rune(draw, index % len(RUNES), x - 4, y - 6, 2, LIGHT if index % 3 == 0 else GEM)
+    draw.ellipse((78, 74, 162, 158), outline=GEM)
+    draw.polygon(((120, 84), (150, 116), (120, 148), (90, 116)), DEEP, LIGHT)
+    draw_rune(draw, 3, 112, 101, 5, LIGHT, 3)
+    centered(draw, 200, "NeoFantasy", font(28), LIGHT)
+    centered(draw, 240, "the bards are waking", font(12, False), GEM)
     return image
+
+
+def farewell():
+    """A crescent moon. The player writes its own line below it."""
+    back = (0, 0, 0)
+    image = Image.new("RGB", (WIDTH, HEIGHT), back)
+    draw = ImageDraw.Draw(image)
+    draw.ellipse((92, 114, 148, 170), LIGHT)
+    draw.ellipse((108, 106, 160, 158), back)
+    for x, y in ((136, 122), (150, 138), (130, 142)):
+        draw.line((x - 2, y, x + 2, y), GOLD)
+        draw.line((x, y - 2, x, y + 2), GOLD)
+    return image
+
+
+def potion(level):
+    """The charging screen: a flask filled in quarters, from 0 to 4."""
+    scale = 4
+    image = Image.new("RGB", (WIDTH * scale, HEIGHT * scale), "black")
+    draw = ImageDraw.Draw(image)
+
+    def at(*points):
+        return [value * scale for value in points]
+
+    bulb, neck = (84, 128, 156, 200), (110, 98, 130, 136)
+    draw.ellipse(at(*bulb), LIGHT)
+    draw.rectangle(at(*neck), LIGHT)
+    draw.rounded_rectangle(at(105, 94, 135, 101), 3 * scale, LIGHT)
+    draw.rectangle(at(112, 86, 128, 94), GOLD)
+    draw.ellipse(at(87, 131, 153, 197), DEEP)
+    draw.rectangle(at(113, 101, 127, 136), DEEP)
+    if level:
+        top = 197 - 66 * (0.12 + 0.88 * level / 4)
+        liquid = Image.new("L", image.size, 0)
+        mask = ImageDraw.Draw(liquid)
+        mask.ellipse(at(89, 133, 151, 195), 255)
+        mask.rectangle(at(0, 0, WIDTH, top), 0)
+        image.paste(Image.new("RGB", image.size, GEM), (0, 0), liquid)
+        surface = 31 ** 2 - (top - 164) ** 2
+        half = math.sqrt(surface) if surface > 0 else 0
+        if half > 4:
+            draw.line(at(120 - half + 2, top, 120 + half - 2, top), LIGHT, 2 * scale)
+        for x, y, size in ((106, 184, 5), (126, 176, 4), (116, 160, 6), (134, 156, 4)):
+            if y > top + 4:
+                draw.ellipse(at(x, y, x + size, y + size), mix(GEM, LIGHT, 0.6))
+    draw.arc(at(93, 137, 147, 191), 150, 205, mix(DEEP, LIGHT, 0.6), 2 * scale)
+    return image.resize((WIDTH, HEIGHT), Image.LANCZOS)
+
+
+def spinner(frame, back, ink):
+    """One frame of the loading animation: runes take turns while a spark circles them."""
+    scale = 4
+    image = Image.new("RGB", (24 * scale, 24 * scale), back)
+    draw = ImageDraw.Draw(image)
+    draw_rune(draw, frame % 8, 8.5 * scale, 6.8 * scale, 1.75 * scale, ink, 2 * scale)
+    for step in range(5):
+        angle = (frame % 8 - step * 0.6) * math.tau / 8
+        x, y = (12 + 10 * math.sin(angle)) * scale, (12 - 10 * math.cos(angle)) * scale
+        size = (1.6 - step * 0.2) * scale
+        draw.ellipse((x - size, y - size, x + size, y + size), mix(GEM, back, step / 5))
+    return image.resize((24, 24), Image.LANCZOS)
+
+
+def clock_digit(text, width, height, color):
+    """A lock screen digit, as colours and a mask of the pixels that are drawn."""
+    scale = 4
+    glyph = Image.new("L", (width * scale, height * scale), 0)
+    face = font(36 * scale)
+    left, top, right, bottom = face.getbbox(text)
+    ImageDraw.Draw(glyph).text(((width * scale - right - left) / 2,
+                                (height * scale - bottom - top) / 2), text, 255, face)
+    alpha = np.asarray(glyph.resize((width, height), Image.LANCZOS)) / 255.0
+    edge = np.array((33, 36, 33))
+    rgb = edge + (np.array(color) - edge) * alpha[..., None]
+    return rgb.astype(np.uint8), alpha > 0.25
 
 
 def cover(size):
     image = Image.new("RGB", (size, size), DEEP)
     draw = ImageDraw.Draw(image)
-    draw.rectangle((0, 0, size - 1, size - 1), outline=EMERALD)
+    draw.rectangle((0, 0, size - 1, size - 1), outline=GEM)
     draw.rectangle((5, 5, size - 6, size - 6), outline=MOSS)
     for index in range(7):
         draw_rune(draw, index, 14 + index * (size - 30) / 6, 13, 1.5, MOSS)
         draw_rune(draw, index + 2, 14 + index * (size - 30) / 6, size - 23, 1.5, MOSS)
     middle = size // 2
-    draw.ellipse((middle - 23, middle - 2, middle + 11, middle + 34), outline=MINT, width=2)
+    draw.ellipse((middle - 23, middle - 2, middle + 11, middle + 34), outline=LIGHT, width=2)
     draw.ellipse((middle - 11, middle + 10, middle - 1, middle + 20), outline=GOLD, width=2)
-    draw.line((middle + 2, middle + 4, middle + 26, middle - 30), MINT, 5)
+    draw.line((middle + 2, middle + 4, middle + 26, middle - 30), LIGHT, 5)
     draw.line((middle + 23, middle - 32, middle + 32, middle - 26), GOLD, 4)
     return image
 
@@ -184,7 +264,7 @@ def wallpaper_picker(index, original, wallpapers):
         x = 75 + (number - index) * 121
         if -90 < x < WIDTH:
             sheet.paste(wallpaper.resize((90, 120), Image.LANCZOS), (x, 4))
-    draw.rounded_rectangle((75, 4, 164, 123), 5, outline=EMERALD, width=2)
+    draw.rounded_rectangle((75, 4, 164, 123), 5, outline=GEM, width=2)
     return sheet
 
 

@@ -1,6 +1,6 @@
-"""NeoFantasy names for the English menus, by entry number. Safety messages keep their wording."""
+"""NeoFantasy menu names, by entry number. Safety messages keep their official wording."""
 
-NAMES = {
+ENGLISH = {
     0: ("My Music", "My Ballads"),
     20: ("~No Lyric File~", "~No verses found~"),
     61: ("No music files!", "No ballads found!"),
@@ -36,3 +36,43 @@ NAMES = {
     158: ("Song", "Ballad"),
     184: ("Lock Screen Wallpaper", "Castle Gate Art"),
 }
+
+INDONESIAN = {
+    0: ("My Music", "Kidungku"),
+    20: ("~No Lyric File~", "~Tak ada syair~"),
+    61: ("Tidak ada file musik!", "Tidak ada kidung!"),
+    80: ("Sedang diputar", "Sedang berkidung"),
+    81: ("Semua lagu", "Semua kidung"),
+    82: ("Pilih artis", "Pujangga"),
+    83: ("Putar album", "Kitab"),
+    84: ("Genres", "Negeri"),
+    85: ("Daftar putar", "Gulungan"),
+    86: ("Folder", "Peti"),
+    88: ("Favorit", "Pusaka"),
+    89: ("Perbaharui media library", "Susun ulang arsip"),
+    94: ("Daftar A", "Gulungan A"),
+    95: ("Daftar B", "Gulungan B"),
+    96: ("Daftar C", "Gulungan C"),
+    97: ("Daftar D", "Gulungan D"),
+    98: ("Masukkan ke Favorit", "Simpan ke Pusaka"),
+    99: ("Ditambahkan ke daftar A", "Masuk ke gulungan A"),
+    100: ("Ditambahkan ke daftar B", "Masuk ke gulungan B"),
+    101: ("Ditambahkan ke daftar C", "Masuk ke gulungan C"),
+    102: ("Ditambahkan ke daftar D", "Masuk ke gulungan D"),
+    103: ("Dihapus dari daftar A", "Keluar gulungan A"),
+    104: ("Dihapus dari daftar B", "Keluar gulungan B"),
+    105: ("Dihapus dari daftar C", "Keluar gulungan C"),
+    106: ("Dihapus dari daftar D", "Keluar gulungan D"),
+    107: ("Hapus semua list favorit", "Kosongkan Pusaka"),
+    108: ("Memperbarui pustaka media", "Membaca kitab"),
+    116: ("Updating Library", "Membaca kitab"),
+    141: ("Memperbarui pustaka media", "Membaca kitab"),
+    142: ("Pustaka media diperbarui", "Arsip sudah siap"),
+    146: ("Powering off.", "Selamat rehat."),
+    150: ("Pengaturan Musik", "Pengaturan Kidung"),
+    158: ("Lagu", "Kidung"),
+    184: ("Wallpaper layar kunci", "Lukisan gerbang"),
+}
+
+# The number is the language's position in the text table.
+LANGUAGES = {2: ENGLISH, 20: INDONESIAN}
