@@ -1,8 +1,8 @@
 /* NeoFantasy home screen: rune rain behind a cover, a typed quote, and the menu.
  *
  * The official main loop calls paint_home() again and again while home is open. Each call draws
- * only what has changed. Buttons, the wheel and opening an entry are still handled by the
- * official code. */
+ * only what has changed. The wheel and opening an entry are still handled by the official code.
+ * The select button only waits for a page to turn first. */
 #include "fosi.h"
 #include "art.h"
 
@@ -11,8 +11,8 @@ enum {
     COLUMNS = 6, ROWS = 9, CELL_WIDTH = 9, TRAIL = 9, CYCLE = 15,
     QUOTE_TOP = 157, QUOTE_TEXT_TOP = 160, QUOTE_LEFT = 8, QUOTE_LIMIT = 222,
     MENU_TOP = 180, FIRST_ROW = 183, ROW_HEIGHT = 27, VISIBLE_ROWS = 5,
-    RAIN_MS = 240, LETTER_MS = 45, BLINK_MS = 480, SHOW_MS = 7000,
-    LINE_CAPACITY = 48, QUOTES_PER_MOOD = 8, NOTHING = 0xFF,
+    /* in ticks of 10 ms */ RAIN_TICKS = 9, LETTER_TICKS = 3, BLINK_TICKS = 45, SHOW_TICKS = 600,
+    PAGE_WIDTH = 78, PAGE_TICKS = 16, LINE_CAPACITY = 48, QUOTES_PER_MOOD = 8, NOTHING = 0xFF,
 };
 enum { IDLE, PLAYING, PAUSED };
 
@@ -27,6 +27,7 @@ static const char *const quotes[3][QUOTES_PER_MOOD] = {
      "The crowd holds its breath", "Shall the song go on?", "The dragon wants more",
      "The bard sips his mead", "Silence... a trap?"},
 };
+static const uint8_t page_edges[PAGE_BANDS + 1] = {0, 3, 26, 44, 58, 69, PAGE_WIDTH};
 static const uint8_t column_left[COLUMNS] = {4, 23, 42, 189, 208, 227};
 
 /* The loader copies this from flash each time home opens, so these start fresh. */
@@ -34,9 +35,22 @@ static struct {
     uint32_t rain_time, letter_time, blink_time, line_time, dice;
     uint16_t line[LINE_CAPACITY + 3], shown[LINE_CAPACITY + 3];
     uint8_t line_length, typed, cursor_left, cursor_on, line_count, mood;
-    uint8_t chosen, first_row, step;
+    uint32_t page_time; /* when the page began to turn, or 0 */
+    int16_t page_left;
+    uint8_t page_back, redraw;
+    uint8_t chosen, first_row;
     uint8_t head[COLUMNS], rune[COLUMNS][ROWS], level[COLUMNS][ROWS];
 } home __attribute__((section(".data"))) = {.chosen = NOTHING, .first_row = NOTHING};
+
+static void fill_columns(int from, int to, unsigned color)
+{
+    if (from < 0)
+        from = 0;
+    if (to > 240)
+        to = 240;
+    if (from < to)
+        fill(from, 0, to - 1, 319, color);
+}
 
 static unsigned roll(unsigned sides)
 {
@@ -107,15 +121,20 @@ static void draw_cursor(int on)
          on ? THEME_ACCENT : THEME_BACK);
 }
 
-/* While music is open, the song title from its tags takes turns with the quotes. */
+/* While music is open, the title and the artist from the song's tags take turns with the quotes. */
 static void choose_line(uint32_t now)
 {
     unsigned length = 0;
+    const volatile uint16_t *song = 0;
+    if (home.mood != IDLE && home.line_count % 4 == 0)
+        song = SONG_TITLE[0] ? SONG_TITLE : SONG_FILE;
+    if (home.mood != IDLE && home.line_count % 4 == 2)
+        song = SONG_ARTIST;
     home.line[length++] = '>';
     home.line[length++] = ' ';
-    if (home.mood != IDLE && home.line_count % 2 == 0 && SONG_TITLE[0]) {
-        for (unsigned i = 0; length < LINE_CAPACITY && SONG_TITLE[i]; i++)
-            home.line[length++] = SONG_TITLE[i];
+    if (song && song[0]) {
+        for (unsigned i = 0; length < LINE_CAPACITY && song[i]; i++)
+            home.line[length++] = song[i];
     } else {
         const char *quote = quotes[home.mood][roll(QUOTES_PER_MOOD)];
         while (*quote && length < LINE_CAPACITY)
@@ -152,17 +171,19 @@ static void step_line(uint32_t now)
         home.line_count = 0;
         choose_line(now);
     } else if (home.typed < home.line_length) {
-        if (now - home.letter_time >= LETTER_MS) {
-            home.letter_time = now;
+        unsigned letters = (now - home.letter_time) / LETTER_TICKS;
+        if (letters) { /* more than one when the player is busy, so typing keeps its speed */
+            unsigned left = home.line_length - home.typed;
+            home.letter_time += letters * LETTER_TICKS;
             draw_cursor(0);
-            home.typed++;
+            home.typed += letters < left ? letters : left;
             draw_line();
             draw_cursor(1);
             home.blink_time = home.line_time = now;
         }
-    } else if (now - home.line_time >= SHOW_MS) {
+    } else if (now - home.line_time >= SHOW_TICKS) {
         choose_line(now);
-    } else if (now - home.blink_time >= BLINK_MS) {
+    } else if (now - home.blink_time >= BLINK_TICKS) {
         home.blink_time = now;
         draw_cursor(!home.cursor_on);
     }
@@ -197,6 +218,80 @@ static void draw_menu(int everything)
             draw_row(row);
 }
 
+/* A page crosses the screen: from right to left when an entry opens, back again when home returns.
+ * Each step draws the page and clears only what it has just left. */
+static void turn_page(uint32_t now)
+{
+    unsigned time = now - home.page_time;
+    int rest = time < PAGE_TICKS ? PAGE_TICKS - time : 0;
+    int way = 240 + PAGE_WIDTH;
+    int moved = way - way * rest * rest / (PAGE_TICKS * PAGE_TICKS);
+    int left = home.page_back ? moved - PAGE_WIDTH : 240 - moved;
+    int before = home.page_left;
+    home.page_left = left;
+    if (left == before)
+        return;
+    if (home.page_back)
+        fill_columns(before, left, THEME_BACK);
+    else
+        fill_columns(left + PAGE_WIDTH, before + PAGE_WIDTH, THEME_BACK);
+    for (unsigned band = 0; band < PAGE_BANDS; band++) {
+        /* The bright edge leads the way. */
+        int start = page_edges[band], end = page_edges[band + 1];
+        if (home.page_back)
+            fill_columns(left + PAGE_WIDTH - end, left + PAGE_WIDTH - start, page_colors[band]);
+        else
+            fill_columns(left + start, left + end, page_colors[band]);
+    }
+    int from = left + 16 < 0 ? 0 : left + 16, to = left + 61 > 239 ? 239 : left + 61;
+    if (from <= to) /* lines of writing */
+        for (int top = 20; top < 300; top += 14)
+            fill(from, top, to, top + 1, PAGE_INK);
+}
+
+static void start_page(uint32_t now, int back)
+{
+    home.page_time = now | 1;
+    home.page_back = back;
+    home.page_left = back ? -PAGE_WIDTH : 240;
+}
+
+static int page_is_turning(uint32_t now)
+{
+    return home.page_time && now - home.page_time < PAGE_TICKS;
+}
+
+/* Would the official code open a new screen now, instead of a message? */
+static int entry_opens(void)
+{
+    if (HOME_CHOSEN == 0)
+        return is_open(WINDOWS, MUSIC_WINDOW) == 1;
+    return HOME_CHOSEN >= 5 || LIBRARY_SONGS != 0;
+}
+
+/* Called by the official home screen instead of official_button(). */
+uint32_t next_button(void)
+{
+    uint32_t button = official_button(), now = TICKS;
+    if (home.page_time && !home.page_back) {
+        if (has_message(LOCKED)) {
+            home.page_time = 0;
+            home.redraw = 1;
+            return button;
+        }
+        if (page_is_turning(now))
+            return 0;
+        home.page_time = 0;
+        home.redraw = 1; /* in case home stays */
+        return BUTTON_SELECT;
+    }
+    if (button == BUTTON_SELECT && !HOME_SUBLIST && home.dice && entry_opens()) {
+        start_page(now, 0);
+        return 0;
+    }
+    return button;
+}
+
 static void draw_everything(uint32_t now)
 {
     fill(0, 0, 239, 319, THEME_BACK);
@@ -212,6 +307,10 @@ static void draw_everything(uint32_t now)
 
 void paint_home(void)
 {
+    if (has_message(LOCKED)) /* the lock screen is in front, and asks for a redraw when it opens */
+        return;
+    if (HOME_POPUP && !has_message(REDRAW) && !has_message(REDRAW_AFTER_POPUP))
+        return;
     uint32_t now = TICKS;
     unsigned text_mode = set_text_mode(1), font = set_font(2);
     unsigned text_color = THEME_TEXT, text_back = TEXT_BACK;
@@ -231,6 +330,15 @@ void paint_home(void)
             for (unsigned row = 0; row < ROWS; row++)
                 home.rune[column][row] = roll(RUNE_COUNT);
         }
+        start_page(now, 1);
+    }
+    everything |= home.redraw;
+    home.redraw = 0;
+    if (home.page_time) {
+        turn_page(now);
+        if (page_is_turning(now) || !home.page_back)
+            goto done;
+        home.page_time = 0;
         everything = 1;
     }
     if (everything) {
@@ -239,15 +347,20 @@ void paint_home(void)
         post_message(SHOW_VOLUME);
     }
     draw_menu(0);
-    if (now - home.rain_time >= RAIN_MS) {
+    if (now - home.rain_time >= RAIN_TICKS) {
         home.rain_time = now;
         step_rain(0);
     }
     step_line(now);
     draw_status_bar(everything);
 
+done:
     set_text_mode(text_mode);
     TEXT_BACK = text_back;
     TEXT_COLOR = text_color;
     set_font(font);
 }
+
+/* tools/home.py reads these addresses and points the official code to them. */
+__attribute__((section(".entries"), used)) static const void *const entries[] = {
+    (const void *)paint_home, (const void *)next_button};

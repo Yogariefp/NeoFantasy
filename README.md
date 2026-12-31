@@ -2,22 +2,27 @@
 
 A fantasy makeover for the Fosi Audio DAP Neo, built on Fosi Audio's official firmware V1.37.
 
-NeoFantasy changes how the player looks and speaks, and adds its own home screen. Playback, Bluetooth, USB and the updater are Fosi Audio's own code.
+NeoFantasy changes how the player looks and speaks, and adds its own home and lock screens. Playback, Bluetooth, USB and the updater are Fosi Audio's own code.
 
-- **A living home screen:** runes rain behind the cover, and a quote types itself letter by letter. The quotes change when music plays or pauses, and take turns with the song title from the file's tags.
+- **A living home screen:** runes rain behind the cover, and a quote types itself letter by letter. The quotes change when music plays or pauses, and take turns with the song title and the artist from the file's tags.
+- **Unlocking runes:** each wheel step wakes two runes of a ring. When all twelve glow, the seal lights up and the gate opens.
+- **Turning pages:** a page turns when you open an entry from home, and turns back when you return.
+- **Titles from the tags:** Now Playing shows the song's title instead of its file name. Files without a title still show their name.
 - **One dark emerald theme:** the same green runs through the menus, the wallpapers and the artwork. The light theme is switched off.
 - **Three lock screen wallpapers:** a castle at night, falling runes and a dragon under the aurora, with new clock digits.
 - **A charging potion:** the flask fills up as the battery charges.
 - **Rune animations and artwork:** a rune circle at start-up, runes while loading, a crescent moon at power-off, and a lute cover for music without artwork.
 - **Fantasy names in English and Indonesian:** artists are Bards or Pujangga, albums are Tomes or Kitab, and playlists are Scrolls or Gulungan.
 
-> **Status:** version 201 (artwork and names only) was installed on one player by copying the file to its internal storage, and runs with no problems reported. Version 210 adds the new home screen. It passes its tests in an emulator but **has not run on a player yet**. Not every feature has been checked one by one. Installing modified firmware can leave a player unable to start. This is an independent project, not a Fosi Audio release.
+> **Status:** version 210 (new home screen) was installed on one player by copying the file to its internal storage, and works. Version 211 adds the unlocking runes, the turning pages and titles from the tags. It passes its tests in an emulator but **has not run on a player yet**. Not every feature has been checked one by one. Installing modified firmware can leave a player unable to start. This is an independent project, not a Fosi Audio release.
 
 ## Screenshots
 
-The home screen was drawn by an emulator running the firmware code. The other pictures come straight from the update file. None are photos of a running player.
+The home and lock screens were drawn by an emulator running the firmware code. The other pictures come straight from the update file. None are photos of a running player.
 
-![Home screen with rune rain and a typed quote](docs/screenshots/home.gif)
+| Home | Unlocking | Opening an entry |
+|:---:|:---:|:---:|
+| ![Home screen with rune rain and a typed quote](docs/screenshots/home.gif) | ![Runes light up and the gate opens](docs/screenshots/unlock.gif) | ![A page turns](docs/screenshots/page.gif) |
 
 | Start-up | Castle | Falling runes | Dragon | Default cover |
 |:---:|:---:|:---:|:---:|:---:|
@@ -57,9 +62,10 @@ python -m venv .venv
 .venv\Scripts\python tools/build.py stock/DP3_V137.img release
 .venv\Scripts\python tests/test_build.py
 .venv\Scripts\python tests/test_home.py
+.venv\Scripts\python tests/test_lock.py
 ```
 
-This writes `release/DP3_V210.IMG` and its checksum, `release/SHA256SUMS.txt`. The number is the NeoFantasy version.
+This writes `release/DP3_V211.IMG` and its checksum, `release/SHA256SUMS.txt`. The number is the NeoFantasy version.
 
 To install the result, see [INSTALL.md](INSTALL.md).
 
@@ -70,9 +76,12 @@ NeoFantasy's own source code is in [`firmware/`](firmware) (C, runs on the playe
 | File | Purpose |
 |---|---|
 | `firmware/home.c` | The home screen |
-| `firmware/fosi.h` | The official functions and variables it uses |
+| `firmware/lock.c` | The lock screen and the unlocking runes |
+| `firmware/fosi.h`, `firmware/fosi.ld` | The official functions and variables they use |
 | `tools/home.py` | Compiles the home screen and adds it to the official home module |
-| `tools/emulator.py` | Runs the home screen on a computer |
+| `tools/lock.py` | Draws the runes and puts the lock screen in place of the official one |
+| `tools/compiler.py` | Compiles the C code |
+| `tools/emulator.py` | Runs the home and lock screens on a computer |
 | `tools/dapimage.py` | Reads and changes the update file: header, texts, pictures, modules and checksum |
 | `tools/names.py` | The fantasy names |
 | `tools/artwork.py` | Draws the screens, wallpapers, flask, clock digits and cover |
@@ -80,9 +89,9 @@ NeoFantasy's own source code is in [`firmware/`](firmware) (C, runs on the playe
 | `tools/contact_sheet.py` | Shows every picture in an image, for checking |
 | `tools/screenshots.py` | Saves the pictures shown above |
 | `tests/test_build.py` | Checks the finished image |
-| `tests/test_home.py` | Checks the home screen in the emulator |
+| `tests/test_home.py`, `tests/test_lock.py` | Check the home and lock screens in the emulator |
 
-Official code is changed in five places: the accent colour (two constants), the theme choice (two instructions) and one jump to the new home screen.
+Official code is changed in these places: the accent colour (one constant), the theme choice (two instructions), two jumps to the new home screen, the main line of Now Playing (two short pieces), the wheel check that ends the lock (one instruction) and the lock screen's drawing function, which is replaced.
 
 ## Credits
 

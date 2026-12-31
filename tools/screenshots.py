@@ -1,6 +1,6 @@
 """Save the README pictures: screenshots.py IMAGE OUTPUT_FOLDER
 
-The home screen comes from the emulator, the rest from the pictures stored in the update file.
+The home and lock screens come from the emulator, the rest from the pictures stored in the update file.
 None are photos of a running player.
 """
 import sys
@@ -11,7 +11,7 @@ from PIL import Image
 
 import build
 from dapimage import DapImage, to_rgb
-from emulator import WHEEL_DOWN, Player
+from emulator import LOCKED, SELECT, WHEEL_DOWN, Player
 
 SCREENS = {"boot": 127, "castle": 2, "rune-rain": 3, "dragon": 4, "default-cover": 138}
 PICKER = (12, 13, 14, 15)
@@ -59,6 +59,7 @@ def main():
 
     player = Player(bytes(image.data))
     player.open_home()
+    player.run(200)
     scene = []
     for moment in range(56):
         player.run(120)
@@ -67,6 +68,34 @@ def main():
         scene.append(player.screen().quantize(64))
     scene[36].convert("RGB").save(folder / "home.png")
     scene[0].save(folder / "home.gif", save_all=True, append_images=scene[1:], duration=120, loop=0)
+
+    player.writer("H")(0x030232CA, 10)  # songs in the library, so that entries open
+    scene = [player.screen()]
+    player.press(SELECT)
+    for _ in range(9):
+        player.run(20)
+        scene.append(player.screen())
+    save(scene, folder / "page.gif", [900] + [60] * 8 + [700])
+
+    player = Player(bytes(image.data))
+    player.lock()
+    player.run_locked(30)
+    scene, times = [player.screen()], [900]
+    for _ in range(6):
+        player.run_locked(20, turns=1)
+        scene.append(player.screen())
+        times.append(160)
+    scene[4].save(folder / "lock.png")
+    while player.has(LOCKED):
+        player.run_locked(20)
+        scene.append(player.screen())
+        times.append(40)
+    save(scene, folder / "unlock.gif", times[:-1] + [700])
+
+
+def save(scene, path, times):
+    scene = [frame.quantize(96) for frame in scene]
+    scene[0].save(path, save_all=True, append_images=scene[1:], duration=times, loop=0)
 
 
 if __name__ == "__main__":

@@ -12,6 +12,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 import artwork  # noqa: E402
 import build  # noqa: E402
 import home  # noqa: E402
+import lock  # noqa: E402
 from dapimage import HEADER, DapImage, crc32, to_rgb  # noqa: E402
 from names import LANGUAGES  # noqa: E402
 
@@ -49,14 +50,20 @@ class BuildTests(unittest.TestCase):
             for entry in names:
                 end = block + (entry + 1) * build.SLOT_BYTES
                 allowed[end - build.SLOT_BYTES + build.SLOT_TEXT:end] = True
-        for module, address, _, _ in build.DARK_ONLY:
+        for module, address, _, new in build.DARK_ONLY + build.SONG_TITLES:
             offset, start, _ = self.stock.module(module)
-            allowed[offset + address - start:offset + address - start + 4] = True
+            first = offset + address - start
+            allowed[first:first + len(new) // 2] = True
         for table in (0x208 + 32 * home.HOME_MODULE, self.image.copy_offset + 0x208
                       + 32 * home.HOME_MODULE):
             allowed[table:table + 12] = table < 0x1000
-        cover = self.image.picture_offset + 32 + 16 * home.COVER
-        allowed[cover:cover + 16] = True
+        for index in (home.COVER, *range(lock.RING_PART, lock.SEAL + 1)):
+            entry = self.image.picture_offset + 32 + 16 * index
+            allowed[entry:entry + 16] = True
+        offset, start, _ = self.stock.module(0)
+        for first, end in ((lock.PAINT, lock.SHARED_WORDS[0]), (lock.SHARED_WORDS[1], lock.PAINT_END),
+                           (lock.OFFICIAL_UNLOCK[0], lock.OFFICIAL_UNLOCK[0] + 2)):
+            allowed[offset + first - start:offset + end - start] = True
         allowed[slice(*self.stock.free_space())] = True
         for index in self.painted:
             picture = self.image.pictures[index]
@@ -103,12 +110,13 @@ class BuildTests(unittest.TestCase):
         self.assertEqual(written, len(self.data) - 4)
         self.assertLessEqual(self.image.used_until or offset + length, written)
 
-    def test_only_the_jump_changes_in_the_official_home_module(self):
+    def test_only_two_jumps_change_in_the_official_home_module(self):
         old, address, length = self.stock.module(home.HOME_MODULE)
         new = self.image.module(home.HOME_MODULE)[0]
         changed = [i for i in range(length) if self.stock.data[old + i] != self.data[new + i]]
         paint = home.OFFICIAL_PAINT - address
-        self.assertTrue(changed and set(changed) <= set(range(paint, paint + 4)))
+        read = paint + home.READ_BUTTON - home.OFFICIAL_PAINT
+        self.assertTrue(changed and set(changed) <= {*range(paint, paint + 4), *range(read, read + 4)})
 
     def test_new_names_are_not_much_longer(self):
         for names in LANGUAGES.values():

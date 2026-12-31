@@ -12,11 +12,12 @@ import numpy as np
 import artwork
 from dapimage import DapImage, to_565, to_rgb
 from home import add_home
+from lock import add_lock, with_sleeping_ring
 from names import LANGUAGES
 
 SLOT_BYTES, SLOT_TEXT = 258, 58
 KEY = 0xF800  # shown as transparent
-VERSION = 210
+VERSION = 211
 BUILD_DATE = (0x2026, 0x1231)
 SHARED_PARTS = (0, 5, 11, *range(38, 40), 125, 126)
 DARK_PARTS = tuple(range(129, 293))
@@ -28,12 +29,17 @@ CLOCK, CLOCK_ACCENT = tuple(range(16, 27)), tuple(range(27, 38))
 SPINNER = tuple(range(209, 218))
 BOOT, FAREWELL, ALBUM = 127, 128, 138
 ALBUM_SQUARE = (22, 35, 146)
-# movw r0, #colour: the accent of the dark theme, set in two places.
-ACCENT_CODE = {0x3EC9C: 0xF220, 0x3F63C: 0xF220}
+# movw r0, #colour: the accent of the dark theme.
+ACCENT_CODE = {0x3EC9C: 0xF220}
 # The two places that choose the theme: reading the saved settings, and the settings menu.
 # (module, address, official code, new code)
 DARK_ONLY = ((1, 0x0307E214, "94f8d802", "002000bf"),  # movs r0, #0; nop
              (32, 0x0307E868, "84f8d852", "aff30080"))  # nop.w
+# Now Playing copies the file name to its main line. Take the title from the tags when there is one:
+# the source moves on by 0x190 bytes, and only file names lose their ending.
+SONG_TITLES = ((27, 0x0307F9D0, "adf80c70bdf80c1033f811206ab320f81120491c89b2adf80c108029f2d3",
+                "b3f89021160018bf03f5c873002133f8112052b320f81120491c8029f7d3"),
+               (27, 0x0307FA3A, "8ab220f81270", "20f811706eb9"))
 
 
 def movw(register, value):
@@ -88,7 +94,8 @@ def paint(image):
         if index not in BATTERIES and image.pictures[index].width > 1:
             image.set_pixels(index, recolor(image.pixels(index)))
 
-    wallpapers = (artwork.castle(), artwork.rune_rain(), artwork.dragon())
+    wallpapers = [with_sleeping_ring(wallpaper) for wallpaper in
+                  (artwork.castle(), artwork.rune_rain(), artwork.dragon())]
     for index, wallpaper in zip(WALLPAPERS, wallpapers):
         put(index, wallpaper)
     for number, index in enumerate(PICKER):
@@ -119,13 +126,14 @@ def set_accent(image):
         image.data[offset:offset + 4] = movw(0, accent())
 
 
-def keep_dark_theme(image):
-    for module, address, old, new in DARK_ONLY:
+def change_code(image, changes):
+    for module, address, old, new in changes:
+        old, new = bytes.fromhex(old), bytes.fromhex(new)
         offset, start, _ = image.module(module)
         offset += address - start
-        if image.data[offset:offset + 4] != bytes.fromhex(old):
+        if len(old) != len(new) or image.data[offset:offset + len(old)] != old:
             raise ValueError(f"unexpected code at {address:#x}")
-        image.data[offset:offset + 4] = bytes.fromhex(new)
+        image.data[offset:offset + len(old)] = new
 
 
 def build(stock_path):
@@ -133,8 +141,9 @@ def build(stock_path):
     rename_menus(image)
     paint(image)
     set_accent(image)
-    keep_dark_theme(image)
+    change_code(image, DARK_ONLY + SONG_TITLES)
     add_home(image)
+    add_lock(image)
     struct.pack_into("<HH", image.data, 0, *BUILD_DATE)
     data = image.finish()
     if not DapImage(data).is_valid():

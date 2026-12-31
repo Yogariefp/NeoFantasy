@@ -1,0 +1,24 @@
+/* Where the official V1.37 firmware keeps the functions declared in fosi.h (+1: Thumb code). */
+take_message = 0x03067259;
+has_message = 0x0306729D;
+post_message = 0x0306723D;
+clear_message = 0x0306727F;
+fill = 0x030632FB;
+set_window = 0x03063F11;
+push_pixel = 0x03063E61;
+draw_picture = 0x0306354B;
+draw_masked = 0x0306397F;
+draw_mode_icon = 0x03063A09;
+draw_part = 0x03063D25;
+draw_digits = 0x030639A9;
+send_screen = 0x0306448B;
+finish_redraw = 0x03053E9D;
+draw_status_bar = 0x03063A33;
+set_text_mode = 0x0306316F;
+set_font = 0x0306314B;
+text_width = 0x0306295B;
+draw_text = 0x03062CEF;
+draw_string = 0x03062B9F;
+draw_menu_text = 0x03063243;
+is_open = 0x030570E9;
+official_button = 0x03061B17;
