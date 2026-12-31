@@ -10,6 +10,34 @@ NeoFantasy changes how the player looks and speaks. Playback, Bluetooth, USB and
 
 > **Status: not tested on a player yet.** Installing modified firmware can leave a player unable to start. This is an independent project, not a Fosi Audio release.
 
+## Screenshots
+
+These pictures come straight from the built update file. They are not photos of a running player.
+
+| Start-up | Castle | Falling runes | Dragon | Default cover |
+|:---:|:---:|:---:|:---:|:---:|
+| ![Start-up screen](docs/screenshots/boot.png) | ![Castle wallpaper](docs/screenshots/castle.png) | ![Falling runes wallpaper](docs/screenshots/rune-rain.png) | ![Dragon wallpaper](docs/screenshots/dragon.png) | ![Default album cover](docs/screenshots/default-cover.png) |
+
+| Wallpaper picker | Playback controls |
+|:---:|:---:|
+| ![Wallpaper picker](docs/screenshots/wallpaper-picker.png) | ![Playback controls](docs/screenshots/controls.png) |
+
+## Fantasy names
+
+| Official | NeoFantasy |
+|---|---|
+| My Music | My Ballads |
+| Now Playing | Now Singing |
+| All Songs | All Ballads |
+| Select Artist | Bards |
+| Play Album | Tomes |
+| Genres | Realms |
+| Playlists | Scrolls |
+| Folder | Vaults |
+| My Favorite | Treasures |
+
+The full list is in [`tools/names.py`](tools/names.py).
+
 ## Build
 
 You need Python 3 and the official V1.37 update file, saved as `stock/DP3_V137.img`. It belongs to Fosi Audio, so it isn't included here.
@@ -23,7 +51,9 @@ python -m venv .venv
 
 To install the result, see [INSTALL.md](INSTALL.md).
 
-## How it works
+## Source code
+
+All of NeoFantasy's own source code is in [`tools/`](tools), with its checks in [`tests/`](tests). It is a Python program that edits the official firmware file. Fosi Audio's firmware source code isn't public, so there is no C code for the player here.
 
 | File | Purpose |
 |---|---|
@@ -32,6 +62,8 @@ To install the result, see [INSTALL.md](INSTALL.md).
 | `tools/artwork.py` | Draws the boot screen, wallpapers and cover |
 | `tools/build.py` | Applies the names, artwork and colours, then writes the image |
 | `tools/contact_sheet.py` | Shows every picture in an image, for checking |
+| `tools/screenshots.py` | Saves the pictures shown above |
+| `tests/test_build.py` | Checks the finished image |
 
 The only change to program code is the dark theme's accent colour, a constant set in two places.
 
