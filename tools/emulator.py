@@ -2,8 +2,8 @@
 
     python tools/emulator.py release/DP3_V210.IMG folder
 
-Fosi Audio's own drawing code runs unchanged in an ARM emulator. Only reading the flash and
-sending the picture to the display are replaced.
+Fosi Audio's own drawing code runs unchanged in an ARM emulator. Only the hardware
+is replaced: the flash, the display, the memory card and the processor speed.
 It shows drawing mistakes and crashes, but not everything a real player does.
 """
 import struct
@@ -29,6 +29,10 @@ NEXT_BUTTON, WHEEL_DOWN, WHEEL_UP, SELECT = 0x03061B16, 0x40000004, 0x40000008, 
 OPEN_ENTRY = 0x0307D688
 HOME_CHOSEN, TICKS, MESSAGES = 0x03024860, 0x03023298, 0x03023CF8
 MUSIC_WINDOW, NOW_PLAYING = 0x03036988, 27
+OPEN_FILE, READ_FILE, SEEK_FILE, CLOSE_FILE = 0x030589B6, 0x03058FA8, 0x030594A0, 0x03058E8E
+SONG_FILE_CALLS = 0x030545F8
+RAISE_SPEED, LOWER_SPEED = 0x030670E0, 0x0306712C
+SONG_ENTRY = 0x030239B8
 SONG_FILE, SONG_TITLE, SONG_ARTIST = 0x0304ADF4, 0x0304AF84, 0x0304B082
 SEND_SCREEN = 0x0306448A
 LOCK_PAINT, WHEEL_STEPS, UNLOCK_STEPS = 0x03065B62, 0x03023178, 0x030230A6
@@ -41,9 +45,16 @@ class Player:
         self.cpu = Uc(UC_ARCH_ARM, UC_MODE_THUMB | UC_MODE_MCLASS)
         self.cpu.mem_map(RAM, RAM_SIZE)
         self.cpu.mem_map(0xE000E000, 0x1000)
+        self.cpu.mem_map(0x40120000, 0x1000)  # the watchdog
         self.cpu.hook_add(UC_HOOK_CODE, self._read_flash, begin=READ_FLASH, end=READ_FLASH)
         self.cpu.hook_add(UC_HOOK_CODE, self._give_button, begin=NEXT_BUTTON, end=NEXT_BUTTON)
         self.cpu.hook_add(UC_HOOK_CODE, self._skip, begin=SEND_SCREEN, end=SEND_SCREEN)
+        for address, action in ((OPEN_FILE, self._open), (READ_FILE, self._read),
+                                (SEEK_FILE, self._seek), (CLOSE_FILE, self._close),
+                                (RAISE_SPEED, self._raise), (LOWER_SPEED, self._lower)):
+            self.cpu.hook_add(UC_HOOK_CODE, self._file_call, begin=address, end=address,
+                              user_data=action)
+        self.song, self.position, self.open_files, self.raised = None, 0, 0, 0
         self.button = 0
         self.load(0)
         self.load(HOME_MODULE)
@@ -54,6 +65,7 @@ class Player:
         word(0x03023274, self.image.word(0x80))
         word(0x03023270, self.image.word(0x78))
         word(0x03023280, self.image.word(0x78))
+        word(0x0302327C, 0x200)  # the module table
         byte(0x030232B0, language)
         byte(0x030232BF, 1)
         byte(0x030232B2, 87)  # volume, as shown in the corner
@@ -68,6 +80,7 @@ class Player:
         half(0x0302387A, 0xEF)
         word(SCREEN + 8, 1)
         word(TICKS, 5000)
+        self.call(SONG_FILE_CALLS)  # the official code does this before it reads tags
 
     def writer(self, kind):
         return lambda address, value: self.cpu.mem_write(address, struct.pack("<" + kind, value))
@@ -97,6 +110,42 @@ class Player:
             return
         cpu.reg_write(UC_ARM_REG_R0, self.button)
         cpu.reg_write(UC_ARM_REG_PC, cpu.reg_read(UC_ARM_REG_LR))
+
+    def _file_call(self, cpu, address, size, action):
+        arguments = [cpu.reg_read(register) for register in
+                     (UC_ARM_REG_R0, UC_ARM_REG_R1, UC_ARM_REG_R2)]
+        cpu.reg_write(UC_ARM_REG_R0, action(*arguments) & 0xFFFFFFFF)
+        cpu.reg_write(UC_ARM_REG_PC, cpu.reg_read(UC_ARM_REG_LR))
+
+    def _open(self, *_):
+        if self.song is None:
+            return -1
+        self.position = 0
+        self.open_files += 1
+        return 1
+
+    def _read(self, target, length, _):
+        part = self.song[self.position:self.position + length]
+        self.cpu.mem_write(target, bytes(part))
+        self.position += len(part)
+        return len(part)
+
+    def _seek(self, offset, whence, _):
+        offset = offset - (1 << 32) if offset >> 31 else offset
+        self.position = (0, self.position, len(self.song))[whence] + offset
+        return 0
+
+    def _close(self, *_):
+        self.open_files -= 1
+        return 0
+
+    def _raise(self, *_):
+        self.raised += 1
+        return 0
+
+    def _lower(self, *_):
+        self.raised -= 1
+        return 0
 
     def _skip(self, cpu, address, size, _):
         cpu.reg_write(UC_ARM_REG_PC, cpu.reg_read(UC_ARM_REG_LR))
@@ -176,8 +225,11 @@ class Player:
         self.cpu.hook_del(hook)
         return waited if opened else None
 
-    def play(self, title, playing=True, artist="", file="01. track.flac"):
+    def play(self, title, playing=True, artist="", file="01. track.flac",
+             song=None, entry=5):
         """Pretend that the music window is open with this song."""
+        self.song = song  # the bytes of the file, for its cover
+        self.writer("I")(SONG_ENTRY, entry)
         self.write_text(SONG_FILE, file)
         self.write_text(SONG_ARTIST, artist)
         self.write_text(SONG_TITLE, title)

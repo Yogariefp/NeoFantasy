@@ -14,13 +14,13 @@ from dapimage import to_565
 
 HOME_MODULE = 21
 OFFICIAL_PAINT, OFFICIAL_START = 0x0307DD50, bytes.fromhex("2de9f04f")
+CLOSE_POINTER, OFFICIAL_CLOSE = 0x030247DC, 0x0307D1B5  # does nothing in the official code
 READ_BUTTON, OFFICIAL_READ = 0x0307DACA, jump(0x0307DACA, 0x03061B16, call=True)
 CODE_START, CODE_END = 0x0307E960, 0x03080B54
 COVER = 100  # an unused 1x1 placeholder in the official file
 COVER_SIZE = 124
 RUNE_SIZE, RUNE_HEIGHT = (9, 14), 14
 RAIN_LEVELS = 6
-PAGE_BANDS = 6
 
 
 def rune_rows(rune):
@@ -35,23 +35,13 @@ def rain_colors():
     return [int(to_565(np.array(color))) for color in (artwork.LIGHT, *trail)]
 
 
-def page_colors():
-    """Across the turning page: a bright edge, then the paper bending into shadow."""
-    paper = artwork.mix((8, 20, 14), artwork.GEM, 0.55)
-    shades = [artwork.LIGHT, *(artwork.mix(paper, (0, 0, 0), band * 0.17)
-                               for band in range(PAGE_BANDS - 1))]
-    return [int(to_565(np.array(color))) for color in shades]
-
-
 def art_header():
     runes = ",\n    ".join("{" + ", ".join(map(hex, rune_rows(rune))) + "}"
                            for rune in range(len(artwork.RUNES)))
     return f"""/* Written by tools/home.py. */
 #include <stdint.h>
 enum {{ RUNE_COUNT = {len(artwork.RUNES)}, RUNE_HEIGHT = {RUNE_HEIGHT}, RAIN_LEVELS = {RAIN_LEVELS},
-       COVER = {COVER}, PAGE_BANDS = {PAGE_BANDS},
-       PAGE_INK = {int(to_565(np.array(artwork.mix(artwork.NIGHT, artwork.GEM, 0.25))))} }};
-static const uint16_t page_colors[PAGE_BANDS] = {{{", ".join(map(hex, page_colors()))}}};
+       COVER = {COVER}, COVER_SIZE = {COVER_SIZE} }};
 static const uint16_t runes[RUNE_COUNT][RUNE_HEIGHT] = {{
     {runes}}};
 static const uint16_t rain_colors[RAIN_LEVELS] = {{{", ".join(map(hex, rain_colors()))}}};
@@ -65,7 +55,7 @@ def add_home(image):
     if module[paint:paint + 4] != OFFICIAL_START or address + length > CODE_START:
         raise ValueError("unexpected home module")
     parts, _ = compile_c("home", "paint_home", art_header())
-    paint_home, next_button = struct.unpack_from("<II", parts[CODE_START])
+    paint_home, next_button, close_home = struct.unpack_from("<III", parts[CODE_START])
     if min(parts) < CODE_START or max(start + len(code) for start, code in parts.items()) > CODE_END:
         raise ValueError("the home code does not fit")
     module[paint:paint + 4] = jump(OFFICIAL_PAINT, paint_home & ~1)
@@ -73,6 +63,11 @@ def add_home(image):
     if module[read:read + 4] != OFFICIAL_READ:
         raise ValueError("unexpected home button code")
     module[read:read + 4] = jump(READ_BUTTON, next_button & ~1, call=True)
+    data, data_address = struct.unpack_from("<II", image.data, 0x208 + 32 * HOME_MODULE + 12)
+    pointer = data - image.word(0x200) + 0x200 + CLOSE_POINTER - data_address
+    if image.word(pointer) != OFFICIAL_CLOSE:
+        raise ValueError("unexpected home window")
+    struct.pack_into("<I", image.data, pointer, close_home)
     for start, code in sorted(parts.items()):
         module = module.ljust(start - address, b"\0") + code
     image.move_module(HOME_MODULE, bytes(module))

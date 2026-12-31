@@ -3,6 +3,8 @@
 The home and lock screens come from the emulator, the rest from the pictures stored in the update file.
 None are photos of a running player.
 """
+import io
+import struct
 import sys
 from pathlib import Path
 
@@ -73,9 +75,20 @@ def main():
     scene = [player.screen()]
     player.press(SELECT)
     for _ in range(9):
-        player.run(20)
+        player.run(40)
         scene.append(player.screen())
-    save(scene, folder / "page.gif", [900] + [60] * 8 + [700])
+    save(scene, folder / "book.gif", [900] + [40] * 8 + [700])
+
+    cover = io.BytesIO()  # our own castle stands in for a song's cover
+    picture(2).crop((0, 30, 240, 270)).save(cover, "JPEG", quality=92)
+    frame = b"\0image/jpeg\0\x03\0" + cover.getvalue()
+    frame = b"APIC" + struct.pack(">I", len(frame)) + b"\0\0" + frame
+    length = bytes(len(frame) >> shift & 127 for shift in (21, 14, 7, 0))
+    player = Player(bytes(image.data))
+    player.open_home()
+    player.play("The Green Between", song=b"ID3\x03\0\0" + length + frame + bytes(64), file="a.mp3")
+    player.run(1600)
+    player.screen().save(folder / "home-playing.png")
 
     player = Player(bytes(image.data))
     player.lock()

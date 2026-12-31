@@ -17,7 +17,7 @@ from names import LANGUAGES
 
 SLOT_BYTES, SLOT_TEXT = 258, 58
 KEY = 0xF800  # shown as transparent
-VERSION = 211
+VERSION = 212
 BUILD_DATE = (0x2026, 0x1231)
 SHARED_PARTS = (0, 5, 11, *range(38, 40), 125, 126)
 DARK_PARTS = tuple(range(129, 293))

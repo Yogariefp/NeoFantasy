@@ -13,7 +13,7 @@ import lock  # noqa: E402
 from emulator import LOCKED, REDRAW, UNLOCK_STEPS, Player  # noqa: E402
 
 STOCK = ROOT / "stock" / "DP3_V137.img"
-OPENING_MS = 400
+OPENING_MS = 550
 
 
 class LockTests(unittest.TestCase):

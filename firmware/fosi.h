@@ -31,6 +31,19 @@ void send_screen(void);
 void finish_redraw(void);
 int draw_status_bar(unsigned everything);
 
+/* Reading a cover from the open song, as Now Playing does it. The decoder is module 18, in memory
+ * that is kept free for it while music is open. */
+void load_module(unsigned module, unsigned parts);
+int open_song(const void *names, uint32_t folder, uint32_t entry, unsigned kind, const void *mode);
+void close_file(int file);
+int find_cover(int file, int *kind);
+int start_cover(int file, int kind);
+int draw_cover_line(void); /* 0 after the last line */
+void set_cover_mode(int);
+void set_cover_top(int);
+void raise_speed(unsigned reason);
+void lower_speed(unsigned reason);
+
 unsigned set_text_mode(unsigned);
 unsigned set_font(unsigned);
 unsigned text_width(const uint16_t *);
@@ -75,6 +88,20 @@ int is_open(uint32_t windows, uint32_t window);
 #define SONG_FILE ((const volatile uint16_t *)0x0304ADF4)
 #define SONG_TITLE ((const volatile uint16_t *)0x0304AF84)
 #define SONG_ARTIST ((const volatile uint16_t *)0x0304B082)
+
+#define SCAN_WINDOW 0x0302596C  /* these two use the decoder's memory */
+#define SCAN_WINDOW_2 0x03025944
+#define SONG_NAMES ((const void *)0x03023994)
+#define SONG_FOLDER VALUE(uint32_t, 0x030239B4)
+#define SONG_ENTRY VALUE(uint32_t, 0x030239B8)
+#define SONG_IN_CUE VALUE(uint32_t, 0x030239C4)
+#define SONG_SOURCE VALUE(uint16_t, 0x03023A72)
+#define READ_MODE ((const void *)0x030056BC)
+#define COVER_WIDTH VALUE(uint32_t, 0x0302598C)
+#define COVER_HEIGHT VALUE(uint32_t, 0x03025990)
+#define COVER_X VALUE(uint32_t, 0x03025994)
+#define COVER_Y VALUE(uint32_t, 0x03025998)
+enum { COVER_MODULE = 18, COVER_SPEED = 0x1A };
 
 enum { REDRAW = 0x24, REDRAW_AFTER_POPUP = 0x2F, HOME_REDRAW = 0x32, HOME_MOVED = 0x33,
        SHOW_BATTERY = 0x1F, CHARGING = 0x1C, LOCKED = 0x25, UNLOCK_MOVED = 0x95,

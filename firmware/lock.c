@@ -3,7 +3,7 @@
 #include "fosi.h"
 #include "art.h"
 
-enum { STEPS = 6, GLOW_TICKS = 7, OPEN_TICKS = 20, CENTER = 120, EDGE = 3,
+enum { STEPS = 6, GLOW_TICKS = 12, OPEN_TICKS = 30, CENTER = 120, EDGE = 3,
        CLOCK_TOP = 34, DATE_TOP = 80, HINT_TOP = 294 };
 
 #define REST __attribute__((section(".rest")))
@@ -66,6 +66,21 @@ REST __attribute__((noinline)) static void draw_status(void)
     draw_mode_icon(286 + PLAY_MODE, 76, 5);
 }
 
+REST __attribute__((noinline)) static void step_opening(void)
+{
+    unsigned time = TICKS - lock.opening;
+    UNLOCK_STEPS = STEPS; /* no way back now */
+    if (time < GLOW_TICKS)
+        return;
+    open_gate(time - GLOW_TICKS);
+    send_screen();
+    if (time >= GLOW_TICKS + OPEN_TICKS) {
+        lock.opening = UNLOCK_STEPS = 0;
+        clear_message(LOCKED);
+        post_message(REDRAW);
+    }
+}
+
 static void draw_everything(void)
 {
     uint16_t text[12], *end;
@@ -107,17 +122,7 @@ void paint_lock(int everything)
         changed = 1;
     }
     if (lock.opening) {
-        unsigned time = TICKS - lock.opening;
-        UNLOCK_STEPS = STEPS; /* no way back now */
-        if (time < GLOW_TICKS)
-            return;
-        open_gate(time - GLOW_TICKS);
-        send_screen();
-        if (time >= GLOW_TICKS + OPEN_TICKS) {
-            lock.opening = UNLOCK_STEPS = 0;
-            clear_message(LOCKED);
-            post_message(REDRAW);
-        }
+        step_opening();
         return;
     }
     if (changed) {

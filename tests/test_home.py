@@ -62,7 +62,7 @@ class HomeTests(unittest.TestCase):
     def test_quote_is_typed_letter_by_letter(self):
         player, widths = self.open(), []
         for _ in range(12):
-            player.run(70)
+            player.run(110)
             lit = self.part(player, 160, 176).any((0, 2))
             widths.append(int(np.flatnonzero(lit).max()))
         self.assertGreater(widths[-1], widths[0] + 60)
@@ -110,15 +110,15 @@ class HomeTests(unittest.TestCase):
         stock.play("Title", file="Runes.mp3")
         self.assertEqual(stock.now_playing_line(), "Runes")
 
-    def test_select_turns_a_page_and_then_opens_the_entry(self):
+    def test_select_opens_the_book_and_then_the_entry(self):
         for entry in range(1, 8):
             player = self.open(entry)
             player.writer("H")(LIBRARY_SONGS, 10)
             waited = player.select()
             self.assertIsNotNone(waited, entry)
-            self.assertTrue(100 <= waited <= 200, waited)
+            self.assertTrue(250 <= waited <= 400, waited)
 
-    def test_entries_that_only_show_a_message_do_not_turn_a_page(self):
+    def test_entries_that_only_show_a_message_do_not_open_the_book(self):
         for entry in range(0, 5):  # no music open, no songs in the library
             self.assertEqual(self.open(entry).select(), 0, entry)
 
@@ -130,7 +130,7 @@ class HomeTests(unittest.TestCase):
         player.run(50)
         self.assertTrue(np.array_equal(menu, self.part(player, 181, 320)))
 
-    def test_locking_stops_the_page(self):
+    def test_locking_stops_the_book(self):
         player = self.open(6)
         player.press(SELECT)
         player.run(50)

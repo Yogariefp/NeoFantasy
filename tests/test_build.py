@@ -44,6 +44,9 @@ class BuildTests(unittest.TestCase):
         allowed[self.image.copy_offset:self.image.copy_offset + 4] = True
         for offset in build.ACCENT_CODE:
             allowed[offset:offset + 4] = True
+        data, address = struct.unpack_from("<II", self.data, 0x208 + 32 * home.HOME_MODULE + 12)
+        pointer = data - self.image.word(0x200) + 0x200 + home.CLOSE_POINTER - address
+        allowed[pointer:pointer + 4] = True
         text = self.image.text_offset
         for language, names in LANGUAGES.items():
             block = text + self.image.word(text + 2 + 4 * language)
