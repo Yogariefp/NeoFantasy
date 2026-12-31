@@ -7,7 +7,7 @@ NeoFantasy changes how the player looks and speaks, and adds its own home and lo
 - **A living home screen:** runes rain behind the cover, and a quote types itself letter by letter. The quotes change when music plays or pauses, and take turns with the song title and the artist from the file's tags.
 - **Unlocking runes:** each wheel step wakes two runes of a ring. When all twelve glow, the seal lights up and the gate opens.
 - **An opening book:** when you open an entry from home, columns of runes open from the middle to both sides like a book.
-- **Song covers on home:** the cover of the song that is playing takes the place of the lute. The lute stays for songs without a cover.
+- **Song covers on home:** the cover of the song that is playing takes the place of the lute. The lute stays for songs without a cover. The official decoder reads ordinary JPEG covers, but not PNG or progressive JPEG.
 - **Titles from the tags:** Now Playing shows the song's title instead of its file name. Files without a title still show their name.
 - **One dark emerald theme:** the same green runs through the menus, the wallpapers and the artwork. The light theme is switched off.
 - **Three lock screen wallpapers:** a castle at night, falling runes and a dragon under the aurora, with new clock digits.
