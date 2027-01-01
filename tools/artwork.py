@@ -282,6 +282,31 @@ ICONS = {  # 16 x 16, drawn on a grid: lines, filled polygons and dots
     "chest": ("line 1 6 3 2 13 2 15 6 15 14 1 14 1 6 15 6", "fill 7 5 9 5 9 9 7 9"),
     "star": ("fill 8 1 10 6 15 6 11 9 13 14 8 11 3 14 5 9 1 6 6 6",),
     "play": ("fill 4 2 13 8 4 14",),
+    "gear": ("oval 3 3 12 12", "clear 6 6 9 9", "line 7 0 7 3", "line 8 0 8 3", "line 7 12 7 15",
+             "line 8 12 8 15", "line 0 7 3 7", "line 0 8 3 8", "line 12 7 15 7", "line 12 8 15 8",
+             "line 2 2 4 4", "line 13 13 11 11", "line 13 2 11 4", "line 2 13 4 11"),
+    "loop": ("line 2 8 2 4 12 4", "fill 11 1 15 4 11 7", "line 13 7 13 11 3 11",
+             "fill 4 8 0 11 4 14"),
+    "horn": ("fill 1 6 4 6 9 2 9 13 4 9 1 9", "line 12 5 13 7 13 8 12 10"),
+    "bindrune": ("line 7 1 7 14", "line 8 1 8 14", "line 8 1 12 5 3 11", "line 8 14 12 10 3 4"),
+    "lens": ("ring 1 1 10 10", "line 9 9 14 14", "line 10 9 15 14"),
+    "scales": ("line 7 1 7 14", "line 8 1 8 14", "line 2 3 13 3", "line 2 3 0 9 5 9 2 3",
+               "line 13 3 10 9 15 9 13 3", "line 4 14 11 14"),
+    "bars": ("fill 1 9 3 9 3 14 1 14", "fill 5 4 7 4 7 14 5 14", "fill 9 7 11 7 11 14 9 14",
+             "fill 13 1 15 1 15 14 13 14"),
+    "flame": ("fill 8 1 12 7 13 11 10 15 5 15 2 11 4 6 6 8", "clear 7 11 8 14"),
+    "castle": ("fill 2 5 13 5 13 14 2 14", "fill 1 2 3 2 3 6 1 6", "fill 6 2 9 2 9 6 6 6",
+               "fill 12 2 14 2 14 6 12 6", "clear 7 10 8 14"),
+    "hourglass": ("line 2 1 13 1", "line 2 14 13 14", "line 3 2 3 4 7 8 3 12 3 14",
+                  "line 12 2 12 4 8 8 12 12 12 14", "fill 5 4 10 4 8 7 7 7", "fill 5 13 8 10 10 13"),
+    "moon": ("oval 2 2 13 13", "clear 6 0 15 9"),
+    "sun": ("oval 4 4 11 11", "line 7 0 7 2", "line 8 0 8 2", "line 7 13 7 15", "line 8 13 8 15",
+            "line 0 7 2 7", "line 0 8 2 8", "line 13 7 15 7", "line 13 8 15 8", "line 2 2 3 3",
+            "line 12 12 13 13", "line 13 2 12 3", "line 2 13 3 12"),
+    "bolt": ("fill 9 0 3 9 7 9 6 15 12 6 8 6",),
+    "shield": ("line 2 2 8 1 13 2 13 8 8 14 2 8 2 2", "fill 7 3 7 12 4 8 4 4"),
+    "asleep": ("ring 2 2 13 13",),
+    "lit": ("ring 2 2 13 13", "oval 5 5 10 10"),
 }
 
 
@@ -294,11 +319,60 @@ def icon_rows(name):
         points = list(map(int, points))
         if kind == "line":
             draw.line(points, 1)
-        elif kind == "oval":
-            draw.ellipse(points, 1)
+        elif kind in ("oval", "clear"):
+            draw.ellipse(points, int(kind == "oval"))
+        elif kind == "ring":
+            draw.ellipse(points, outline=1)
         else:
             draw.polygon(points, 1)
     return [sum(1 << x for x, on in enumerate(row) if on) for row in np.asarray(image)]
+
+
+def panel(width, height):
+    """The ground of a message: a dark tablet with a double edge and a rune in each corner."""
+    image = Image.new("RGB", (width, height), NIGHT)
+    draw = ImageDraw.Draw(image)
+    draw.rectangle((0, 0, width - 1, height - 1), outline=GEM)
+    draw.rectangle((3, 3, width - 4, height - 4), outline=MOSS)
+    for number, (x, y) in enumerate(((9, 8), (width - 16, 8), (9, height - 18),
+                                     (width - 16, height - 18))):
+        draw_rune(draw, number * 2, x, y, 1.6, GEM)
+    return image
+
+
+def message():
+    """A short message. The player writes up to two lines in the lower half."""
+    image = panel(128, 128)
+    draw = ImageDraw.Draw(image)
+    draw.ellipse((43, 16, 84, 57), DEEP, GEM)
+    draw_rune(draw, 7, 56, 24, 4.2, LIGHT, 2)
+    return image
+
+
+def question():
+    """A question with two buttons. The player draws those on top."""
+    image = panel(200, 224)
+    draw = ImageDraw.Draw(image)
+    for number in range(5):
+        draw_rune(draw, number + 2, 50 + number * 23, 24, 2.2, GEM if number % 2 else LIGHT)
+    return image
+
+
+def low_battery(original):
+    """The official battery, on our own ground."""
+    image = panel(200, 224)
+    left, top, right, bottom = 68, 94, 136, 128
+    part = original[top:bottom, left:right]
+    grey = (part.max(-1).astype(int) < 48)[..., None]
+    image.paste(Image.fromarray(np.where(grey, np.array(NIGHT, np.uint8), part)), (left, top))
+    return image
+
+
+def button(chosen):
+    image = Image.new("RGB", (152, 40), NIGHT)
+    draw = ImageDraw.Draw(image)
+    draw.rectangle((0, 0, 151, 39), GEM if chosen else DEEP, LIGHT if chosen else MOSS)
+    return image
 
 
 def wallpaper_picker(index, original, wallpapers):

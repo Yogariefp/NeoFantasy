@@ -45,6 +45,11 @@ LIST_RESET, LIST_LEVELS, LIST_FILL = 0x0307D418, 0x0307DE14, 0x0307DBF4
 ENTRY_NAME, READ_INDEX, LIST_LEVEL = 0x0307D4E2, 0x0307DDA8, 0x03024F82
 FOLDER_MODULE, FOLDER_PAINT, FOLDERS = 31, 0x0307E8F2, 0x030228A8
 NODES, NODE_SIZE = 0x031E1000, 0x270
+SETTINGS_MODULE, SETTINGS_OPEN, SETTINGS_POPUP = 32, 0x0307D164, 0x030247C4
+SETTINGS_WINDOW, PAGE_WINDOW, MESSAGE_WINDOW = 0x030247C4, 0x030247E0, 0x03005658
+SET_BRIGHTNESS, READ_CLOCK, WRITE_CLOCK = 0x03064964, 0x0306153A, 0x030614D4
+SAVE_SETTINGS, LANGUAGE_COUNT = 0x0306CA10, 21
+BLUETOOTH_MODULE, BLUETOOTH_PAINT, DEVICES = 81, 0x0307D8AA, 0x030247F0
 
 
 class Player:
@@ -405,6 +410,63 @@ class Player:
 
     def run_folder(self, milliseconds=10):
         self._run(FOLDER_PAINT, milliseconds)
+
+    def open_settings(self):
+        """Open the settings as home does."""
+        self.load(SETTINGS_MODULE)
+        self.cpu.mem_write(MESSAGES, bytes(64))
+        for address in (SET_BRIGHTNESS, READ_CLOCK, WRITE_CLOCK, SAVE_SETTINGS):
+            self.replace(address, lambda *_: 1)
+        byte = self.writer("B")
+        byte(0x030237ED, LANGUAGE_COUNT)
+        for number in range(LANGUAGE_COUNT):
+            byte(0x030237D7 + number, number)
+        byte(0x03023588, 12)  # the balance in the middle
+        self.writer("I")(0x031E0000, 0)
+        self.call(SETTINGS_OPEN, 0x031E0000)
+        self.post(REDRAW)
+        self.run_settings()
+
+    def settings_windows(self):
+        """The open windows, from the front."""
+        windows, window = [], SETTINGS_WINDOW
+        while window:
+            windows.insert(0, window)
+            window = self.read(window)
+        return windows
+
+    def run_settings(self, times=2):
+        """The official main loop: every open window runs and is painted, the front one first."""
+        for _ in range(times):
+            self.writer("I")(TICKS, self.read(TICKS) + 1)
+            for part in (8, 16):
+                for window in self.settings_windows():
+                    self.call(self.read(window + part) & ~1)
+            address = MESSAGES + REDRAW // 32 * 4
+            self.writer("I")(address, self.read(address) & ~(1 << REDRAW % 32))
+
+    def press_settings(self, button):
+        self.button = button
+        self.call(self.read(self.settings_windows()[0] + 12) & ~1)
+        self.run_settings()
+
+    def open_devices(self, names, chosen=1, state=1, connected=None):
+        """Open the Bluetooth list with these devices. State 1 searches, 2 connects."""
+        self.load(BLUETOOTH_MODULE)
+        self.cpu.mem_write(MESSAGES, bytes(64))
+        byte = self.writer("B")
+        byte(0x0300411C, state)
+        byte(0x030247C4, len(names))
+        byte(0x030247C5, chosen)
+        byte(0x03023573, int(connected is not None))
+        self.cpu.mem_write(0x03023551, (connected or "").encode().ljust(32, b"\0"))
+        for row, name in enumerate(names):
+            self.cpu.mem_write(DEVICES + 38 * row, bytes((row + 1,)) * 6
+                               + name.encode().ljust(32, b"\0")[:32])
+        self.post(0x1B4)
+
+    def run_devices(self, milliseconds=10):
+        self._run(BLUETOOTH_PAINT, milliseconds)
 
     def run(self, milliseconds, step=10):
         """Paint again and again, like the player's main loop. A tick is 10 ms."""

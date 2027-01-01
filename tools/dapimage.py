@@ -128,6 +128,13 @@ class DapImage:
         load, address, length = struct.unpack_from("<III", self.data, 0x208 + 32 * number)
         return load - base + 0x200, address, length
 
+    def module_data(self, number, where):
+        """The place in the file of an address in a module's data."""
+        load, address, length = struct.unpack_from("<III", self.data, 0x208 + 32 * number + 12)
+        if not address <= where < address + length:
+            raise ValueError(f"{where:#x} is not in the data of module {number}")
+        return load - self.word(0x200) + 0x200 + where - address
+
     def move_module(self, number, code):
         """Store a longer version of a module at the end of the file. Its address stays the same."""
         offset = self.append(code)

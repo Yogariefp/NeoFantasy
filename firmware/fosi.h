@@ -51,6 +51,7 @@ int is_favorite(void);
 int read_flash(unsigned device, uint32_t place, unsigned length, void *to);
 void copy_memory(void *to, const void *from, unsigned length);
 void copy_menu_text(unsigned text, uint16_t *to, unsigned length);
+void draw_screen(unsigned picture); /* at the place that the picture itself names */
 /* Text that is too long for its box. Its ground is THEME_ACCENT. Points are y << 16 | x. */
 void start_scroll(Box *, uint32_t place, uint32_t step, uint32_t start, const uint16_t *, unsigned);
 void step_scroll(const uint16_t *);
@@ -61,6 +62,9 @@ void step_scroll(const uint16_t *);
 #define THEME_BACK VALUE(uint16_t, 0x030235B4)
 #define THEME_TEXT VALUE(uint16_t, 0x030235B6)
 #define THEME_ACCENT VALUE(uint16_t, 0x030235B8)
+/* Set before drawing a menu text. Hebrew menu texts are stored in the order that they are shown;
+ * titles are not, and the official code turns those around. */
+#define TEXT_IS_ORDERED VALUE(uint8_t, 0x030237D0)
 #define MENU_BACK VALUE(uint16_t, 0x03023144)
 
 /* The home menu: eight entries, and the chosen one. */
@@ -78,6 +82,7 @@ void step_scroll(const uint16_t *);
 #define YEAR VALUE(uint16_t, 0x030230AC)
 #define MONTH VALUE(uint8_t, 0x030230AE)
 #define DAY VALUE(uint8_t, 0x030230AF)
+#define LANGUAGE VALUE(uint8_t, 0x030232B0)
 #define VOLUME VALUE(uint8_t, 0x030232B2)
 #define PLAY_MODE VALUE(uint8_t, 0x03023301)
 #define BATTERY VALUE(uint16_t, 0x03023904)

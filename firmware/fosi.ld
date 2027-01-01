@@ -37,3 +37,4 @@ copy_memory = 0x03054E35;
 copy_menu_text = 0x030630C3;
 start_scroll = 0x0306302B;
 step_scroll = 0x03062F55;
+draw_screen = 0x03063701;

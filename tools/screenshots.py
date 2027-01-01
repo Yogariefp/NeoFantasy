@@ -102,6 +102,23 @@ def main():
     player.run_list()
     player.screen().save(folder / "tome.png")
 
+    def settings(name, *buttons):
+        player = Player(bytes(image.data))
+        player.writer("H")(0x03023904, 4)
+        player.open_settings()
+        for button in buttons:
+            player.press_settings(button)
+        player.screen().save(folder / f"{name}.png")
+        return player
+
+    system = (WHEEL_DOWN, SELECT)
+    settings("settings", *system, *[WHEEL_DOWN] * 3)
+    settings("equalizer", *system, *[WHEEL_DOWN] * 3, SELECT, WHEEL_DOWN, WHEEL_DOWN)
+    player = settings("balance", *system, WHEEL_DOWN, WHEEL_DOWN, SELECT, *[WHEEL_DOWN] * 4)
+    player.open_devices(["Ember Buds", "Hearth Speaker", "Traveller's Lute"], chosen=2)
+    player.run_devices(30)
+    player.screen().save(folder / "bluetooth.png")
+
     player = Player(bytes(image.data))
     player.lock()
     player.run_locked(30)

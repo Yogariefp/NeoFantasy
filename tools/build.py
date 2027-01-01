@@ -16,10 +16,11 @@ from lists import add_lists
 from lock import add_lock, with_sleeping_ring
 from names import LANGUAGES
 from now import add_now
+from settings import add_bluetooth, add_settings
 
 SLOT_BYTES, SLOT_TEXT = 258, 58
 KEY = 0xF800  # shown as transparent
-VERSION = 215
+VERSION = 216
 BUILD_DATE = (0x2027, 0x0101)
 SHARED_PARTS = (0, 5, 11, *range(38, 40), 125, 126)
 DARK_PARTS = tuple(range(129, 293))
@@ -30,6 +31,7 @@ CHARGING = (6, 7, 8, 9, 10)
 CLOCK, CLOCK_ACCENT = tuple(range(16, 27)), tuple(range(27, 38))
 SPINNER = tuple(range(209, 218))
 BOOT, FAREWELL = 127, 128
+MESSAGE, QUESTION, LOW_BATTERY, BUTTONS = 193, 203, 137, (135, 136)
 # Now Playing and its controls stood on dark grey. Now they stand on black.
 ON_BLACK, GREY = (*range(155, 182), 220), 0x10A2
 # movw r0, #colour: the accent of the dark theme.
@@ -101,6 +103,11 @@ def paint(image):
 
     put(BOOT, artwork.boot())
     put(FAREWELL, artwork.farewell())
+    put(MESSAGE, artwork.message())
+    put(QUESTION, artwork.question())
+    put(LOW_BATTERY, artwork.low_battery(to_rgb(image.pixels(LOW_BATTERY))))
+    for chosen, index in enumerate(BUTTONS):
+        put(index, artwork.button(chosen))
     for level, index in enumerate(CHARGING):
         put(index, artwork.potion(level))
     for frame, index in enumerate(SPINNER):
@@ -144,6 +151,8 @@ def build(stock_path):
     add_lock(image)
     add_now(image)
     add_lists(image)
+    add_settings(image, VERSION)
+    add_bluetooth(image)
     struct.pack_into("<HH", image.data, 0, *BUILD_DATE)
     data = image.finish()
     if not DapImage(data).is_valid():

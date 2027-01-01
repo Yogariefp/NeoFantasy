@@ -13,18 +13,25 @@ OFFICIAL_START = bytes.fromhex("2de9")  # push.w
 CODE_START, CODE_END = 0x0307EE50, 0x03080B54
 
 
-def add_lists(image):
-    icons = [artwork.icon_rows(name) for name in artwork.ICONS]
+ICONS = ("song", "person", "book", "realm", "chest", "star", "play")
+
+
+def rows_header(names):
+    """The icons and colours that firmware/rows.h needs."""
+    icons = [artwork.icon_rows(name) for name in names]
     rows = ",\n    ".join("{" + ", ".join(map(hex, icon)) + "}" for icon in icons)
     line = artwork.mix((0, 0, 0), artwork.GEM, 0.25)
-    header = f"""/* Written by tools/lists.py. */
+    return f"""/* Written by tools/lists.py. */
 #include <stdint.h>
-enum {{ {", ".join(name.upper() for name in artwork.ICONS)} }};
+enum {{ {", ".join(name.upper() for name in names)} }};
 enum {{ LINE_COLOR = {int(to_565(np.array(line)))} }};
 static const uint16_t icons[][16] = {{
     {rows}}};
 """
-    parts, _ = compile_c("list", "paint_list", header)
+
+
+def add_lists(image):
+    parts, _ = compile_c("list", "paint_list", rows_header(ICONS))
     (start, code), = parts.items()
     if start != CODE_START or start + len(code) > CODE_END:
         raise ValueError("the list code does not fit")

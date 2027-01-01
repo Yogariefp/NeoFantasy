@@ -15,6 +15,7 @@ import home  # noqa: E402
 import lists  # noqa: E402
 import lock  # noqa: E402
 import now  # noqa: E402
+import settings  # noqa: E402
 from dapimage import HEADER, DapImage, crc32, to_rgb  # noqa: E402
 from names import LANGUAGES  # noqa: E402
 
@@ -29,7 +30,8 @@ class BuildTests(unittest.TestCase):
         cls.image = DapImage(cls.data)
         cls.painted = {*build.SHARED_PARTS, *build.DARK_PARTS,
                        *build.WALLPAPERS, *build.PICKER, *build.CHARGING, *build.CLOCK,
-                       *build.CLOCK_ACCENT, build.BOOT, build.FAREWELL} - set(build.BATTERIES)
+                       *build.CLOCK_ACCENT, build.BOOT, build.FAREWELL} - set(build.BATTERIES) | {
+                           build.LOW_BATTERY}
 
     def test_checksum_matches_the_official_file(self):
         self.assertEqual(crc32(self.stock.data[:-4]), self.stock.word(len(self.stock.data) - 4))
@@ -59,8 +61,11 @@ class BuildTests(unittest.TestCase):
             offset, start, _ = self.stock.module(module)
             first = offset + address - start
             allowed[first:first + len(new) // 2] = True
-        for module in (home.HOME_MODULE, *lists.LISTS):
+        for module in (home.HOME_MODULE, *lists.LISTS, settings.SETTINGS_MODULE,
+                       settings.BLUETOOTH_MODULE):
             allowed[0x208 + 32 * module:0x208 + 32 * module + 12] = True
+        first = self.stock.module_data(settings.SETTINGS_MODULE, settings.PAGE_POINTER)
+        allowed[first:first + 4] = True
         offset, start, _ = self.stock.module(now.NOW_MODULE)
         for first, end in now.PLACES:
             allowed[offset + first - start:offset + end - start] = True
@@ -79,7 +84,8 @@ class BuildTests(unittest.TestCase):
         self.assertEqual(np.flatnonzero(changed & ~allowed).tolist(), [])
 
     def test_transparent_areas_stay_the_same(self):
-        for index in self.painted - {*build.CLOCK, *build.CLOCK_ACCENT}:
+        for index in self.painted - {*build.CLOCK, *build.CLOCK_ACCENT, build.MESSAGE,
+                                     build.QUESTION, build.LOW_BATTERY}:
             before, after = self.stock.pixels(index), self.image.pixels(index)
             self.assertTrue(np.array_equal(before == build.KEY, after == build.KEY), index)
 
