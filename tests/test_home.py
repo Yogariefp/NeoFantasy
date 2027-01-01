@@ -8,12 +8,10 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 
-from unicorn import UC_HOOK_CODE  # noqa: E402
-
 import build  # noqa: E402
-from emulator import HOME_CHOSEN, LOCKED, OPEN_ENTRY, SELECT, WHEEL_DOWN, WHEEL_UP, Player  # noqa: E402
+from emulator import HOME_CHOSEN, WHEEL_DOWN, WHEEL_UP, Player  # noqa: E402
 
-LIBRARY_SONGS, HOME_POPUP = 0x030232CA, 0x030247C4
+HOME_POPUP = 0x030247C4
 STOCK = ROOT / "stock" / "DP3_V137.img"
 
 
@@ -110,38 +108,9 @@ class HomeTests(unittest.TestCase):
         stock.play("Title", file="Runes.mp3")
         self.assertEqual(stock.now_playing_line(), "Runes")
 
-    def test_select_opens_the_book_and_then_the_entry(self):
-        for entry in range(1, 8):
-            player = self.open(entry)
-            player.writer("H")(LIBRARY_SONGS, 10)
-            waited = player.select()
-            self.assertIsNotNone(waited, entry)
-            self.assertTrue(250 <= waited <= 400, waited)
-
-    def test_entries_that_only_show_a_message_do_not_open_the_book(self):
-        for entry in range(0, 5):  # no music open, no songs in the library
+    def test_select_opens_the_entry_at_once(self):
+        for entry in range(8):
             self.assertEqual(self.open(entry).select(), 0, entry)
-
-    def test_home_comes_back_if_the_entry_does_not_open(self):
-        player = self.open(1)
-        menu = self.part(player, 181, 320).copy()
-        player.writer("H")(LIBRARY_SONGS, 10)
-        player.select()
-        player.run(50)
-        self.assertTrue(np.array_equal(menu, self.part(player, 181, 320)))
-
-    def test_locking_stops_the_book(self):
-        player = self.open(6)
-        player.press(SELECT)
-        player.run(50)
-        player.post(LOCKED)
-        opened = []
-        player.cpu.hook_add(UC_HOOK_CODE, lambda *_: opened.append(1), begin=OPEN_ENTRY,
-                            end=OPEN_ENTRY)
-        for _ in range(40):
-            player.run(10)
-            player.press(0)
-        self.assertEqual(opened, [])
 
     def test_nothing_is_drawn_over_an_official_message(self):
         player = self.open()

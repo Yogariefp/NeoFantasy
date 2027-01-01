@@ -13,7 +13,7 @@ from PIL import Image
 
 import build
 from dapimage import DapImage, to_rgb
-from emulator import LOCKED, SELECT, WHEEL_DOWN, Player
+from emulator import LOCKED, WHEEL_DOWN, Player
 
 SCREENS = {"boot": 127, "castle": 2, "rune-rain": 3, "dragon": 4, "default-cover": 138}
 PICKER = (12, 13, 14, 15)
@@ -70,14 +70,6 @@ def main():
         scene.append(player.screen().quantize(64))
     scene[36].convert("RGB").save(folder / "home.png")
     scene[0].save(folder / "home.gif", save_all=True, append_images=scene[1:], duration=120, loop=0)
-
-    player.writer("H")(0x030232CA, 10)  # songs in the library, so that entries open
-    scene = [player.screen()]
-    player.press(SELECT)
-    for _ in range(9):
-        player.run(40)
-        scene.append(player.screen())
-    save(scene, folder / "book.gif", [900] + [40] * 8 + [700])
 
     cover = io.BytesIO()  # our own castle stands in for a song's cover
     picture(2).crop((0, 30, 240, 270)).save(cover, "JPEG", quality=92)

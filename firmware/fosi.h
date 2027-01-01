@@ -14,10 +14,6 @@ int has_message(unsigned);
 void post_message(unsigned);
 void clear_message(unsigned);
 
-/* The next button or wheel step, or 0. */
-uint32_t official_button(void);
-#define BUTTON_SELECT 0x40004000u
-
 void fill(int left, int top, int right, int bottom, unsigned color);
 void set_window(unsigned left, unsigned top, unsigned right, unsigned bottom);
 void push_pixel(unsigned color);
@@ -65,8 +61,6 @@ int is_open(uint32_t windows, uint32_t window);
 #define HOME_CHOSEN VALUE(uint16_t, 0x03024860)
 #define HOME_ENTRIES 8
 #define HOME_POPUP VALUE(uint32_t, 0x030247C4) /* the window on top of home, or 0 */
-#define HOME_SUBLIST VALUE(uint8_t, 0x03023168) /* home shows the list of playlists */
-#define LIBRARY_SONGS VALUE(uint16_t, 0x030232CA)
 
 /* The lock screen. The official code adds a step for each turn and takes steps away when idle. */
 #define UNLOCK_STEPS VALUE(uint16_t, 0x030230A6)

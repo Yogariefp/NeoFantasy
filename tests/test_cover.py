@@ -12,11 +12,11 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 
 import build  # noqa: E402
-from emulator import LOCKED, REDRAW, SELECT, Player  # noqa: E402
+from emulator import LOCKED, REDRAW, Player  # noqa: E402
 
 STOCK = ROOT / "stock" / "DP3_V137.img"
 LEFT, TOP, SIZE = 58, 31, 124
-CLOSE_POINTER, LIBRARY_SONGS = 0x030247DC, 0x030232CA
+CLOSE_POINTER = 0x030247DC
 
 
 def jpeg(color, size=300, height=None, **options):
@@ -117,11 +117,7 @@ class CoverTests(unittest.TestCase):
             player.post(LOCKED)
             player.run(20)
 
-        def select(player):
-            player.writer("H")(LIBRARY_SONGS, 10)
-            player.press(SELECT)
-
-        for leave in (close, lock, select):
+        for leave in (close, lock):
             player = self.home(mp3(jpeg((200, 40, 90))), wait=20)
             self.assertEqual((player.open_files, player.raised), (1, 1))
             leave(player)

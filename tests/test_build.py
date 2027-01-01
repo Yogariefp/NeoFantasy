@@ -113,13 +113,12 @@ class BuildTests(unittest.TestCase):
         self.assertEqual(written, len(self.data) - 4)
         self.assertLessEqual(self.image.used_until or offset + length, written)
 
-    def test_only_two_jumps_change_in_the_official_home_module(self):
+    def test_only_the_jump_changes_in_the_official_home_module(self):
         old, address, length = self.stock.module(home.HOME_MODULE)
         new = self.image.module(home.HOME_MODULE)[0]
         changed = [i for i in range(length) if self.stock.data[old + i] != self.data[new + i]]
         paint = home.OFFICIAL_PAINT - address
-        read = paint + home.READ_BUTTON - home.OFFICIAL_PAINT
-        self.assertTrue(changed and set(changed) <= {*range(paint, paint + 4), *range(read, read + 4)})
+        self.assertTrue(changed and set(changed) <= set(range(paint, paint + 4)))
 
     def test_new_names_are_not_much_longer(self):
         for names in LANGUAGES.values():

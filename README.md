@@ -6,7 +6,6 @@ NeoFantasy changes how the player looks and speaks, and adds its own home and lo
 
 - **A living home screen:** runes rain behind the cover, and a quote types itself letter by letter. The quotes change when music plays or pauses, and take turns with the song title and the artist from the file's tags.
 - **Unlocking runes:** each wheel step wakes two runes of a ring. When all twelve glow, the seal lights up and the gate opens.
-- **An opening book:** when you open an entry from home, columns of runes open from the middle to both sides like a book.
 - **Song covers on home:** the cover of the song that is playing takes the place of the lute. The lute stays for songs without a cover. The official decoder reads ordinary JPEG covers, but not PNG or progressive JPEG.
 - **Titles from the tags:** Now Playing shows the song's title instead of its file name. Files without a title still show their name.
 - **One dark emerald theme:** the same green runs through the menus, the wallpapers and the artwork. The light theme is switched off.
@@ -15,15 +14,15 @@ NeoFantasy changes how the player looks and speaks, and adds its own home and lo
 - **Rune animations and artwork:** a rune circle at start-up, runes while loading, a crescent moon at power-off, and a lute cover for music without artwork.
 - **Fantasy names in English and Indonesian:** artists are Bards or Pujangga, albums are Tomes or Kitab, and playlists are Scrolls or Gulungan.
 
-> **Status:** version 210 (new home screen) was installed on one player by copying the file to its internal storage, and works. Version 211 (unlocking runes and titles from the tags) also runs on it. Version 212 adds song covers on home, a new opening animation and slower timing. It passes its tests in an emulator but **has not run on a player yet**. Not every feature has been checked one by one. Installing modified firmware can leave a player unable to start. This is an independent project, not a Fosi Audio release.
+> **Status:** version 210 (new home screen) was installed on one player by copying the file to its internal storage, and works. Version 211 (unlocking runes and titles from the tags) also runs on it. Version 213 adds song covers on home and slower timing. It passes its tests in an emulator but **has not run on a player yet**. Not every feature has been checked one by one. Installing modified firmware can leave a player unable to start. This is an independent project, not a Fosi Audio release.
 
 ## Screenshots
 
 The home and lock screens were drawn by an emulator running the firmware code. The other pictures come straight from the update file. None are photos of a running player.
 
-| Home | Home with music | Unlocking | Opening an entry |
-|:---:|:---:|:---:|:---:|
-| ![Home screen with rune rain and a typed quote](docs/screenshots/home.gif) | ![Home screen with a song cover](docs/screenshots/home-playing.png) | ![Runes light up and the gate opens](docs/screenshots/unlock.gif) | ![Runes open like a book](docs/screenshots/book.gif) |
+| Home | Home with music | Unlocking |
+|:---:|:---:|:---:|
+| ![Home screen with rune rain and a typed quote](docs/screenshots/home.gif) | ![Home screen with a song cover](docs/screenshots/home-playing.png) | ![Runes light up and the gate opens](docs/screenshots/unlock.gif) |
 
 | Start-up | Castle | Falling runes | Dragon | Default cover |
 |:---:|:---:|:---:|:---:|:---:|
@@ -67,7 +66,7 @@ python -m venv .venv
 .venv\Scripts\python tests/test_cover.py
 ```
 
-This writes `release/DP3_V212.IMG` and its checksum, `release/SHA256SUMS.txt`. The number is the NeoFantasy version.
+This writes `release/DP3_V213.IMG` and its checksum, `release/SHA256SUMS.txt`. The number is the NeoFantasy version.
 
 To install the result, see [INSTALL.md](INSTALL.md).
 
@@ -93,7 +92,7 @@ NeoFantasy's own source code is in [`firmware/`](firmware) (C, runs on the playe
 | `tests/test_build.py` | Checks the finished image |
 | `tests/test_home.py`, `tests/test_lock.py`, `tests/test_cover.py` | Check the home and lock screens and the song covers in the emulator |
 
-Official code is changed in these places: the accent colour (one constant), the theme choice (two instructions), two jumps to the new home screen and the function called when it closes, the main line of Now Playing (two short pieces), the wheel check that ends the lock (one instruction) and the lock screen's drawing function, which is replaced.
+Official code is changed in these places: the accent colour (one constant), the theme choice (two instructions), one jump to the new home screen and the function called when it closes, the main line of Now Playing (two short pieces), the wheel check that ends the lock (one instruction) and the lock screen's drawing function, which is replaced.
 
 ## Credits
 

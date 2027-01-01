@@ -21,7 +21,6 @@ draw_text = 0x03062CEF;
 draw_string = 0x03062B9F;
 draw_menu_text = 0x03063243;
 is_open = 0x030570E9;
-official_button = 0x03061B17;
 load_module = 0x03067871;
 open_song = 0x030589B7;
 close_file = 0x03058E8F;

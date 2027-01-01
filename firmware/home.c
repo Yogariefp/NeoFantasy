@@ -1,8 +1,8 @@
 /* NeoFantasy home screen: rune rain behind a cover, a typed quote, and the menu.
  *
  * The official main loop calls paint_home() again and again while home is open. Each call draws
- * only what has changed. The wheel and opening an entry are still handled by the official code.
- * The select button only waits for the book to open first. */
+ * only what has changed. Buttons, the wheel and opening an entry are still handled by the
+ * official code. */
 #include "fosi.h"
 #include "art.h"
 
@@ -12,8 +12,7 @@ enum {
     QUOTE_TOP = 157, QUOTE_TEXT_TOP = 160, QUOTE_LEFT = 8, QUOTE_LIMIT = 222,
     MENU_TOP = 180, FIRST_ROW = 183, ROW_HEIGHT = 27, VISIBLE_ROWS = 5,
     /* in ticks of 10 ms */ RAIN_TICKS = 13, LETTER_TICKS = 5, BLINK_TICKS = 45, SHOW_TICKS = 600,
-    BOOK_COLUMNS = 12, BOOK_ROWS = 16, BOOK_CELL = 20, BOOK_STEP_TICKS = 5,
-    BOOK_STEPS = BOOK_COLUMNS / 2 + 1, COVER_WAIT_TICKS = 20, COVER_LINES = 8, LINE_CAPACITY = 48, QUOTES_PER_MOOD = 8, NOTHING = 0xFF,
+    COVER_WAIT_TICKS = 20, COVER_LINES = 8, LINE_CAPACITY = 48, QUOTES_PER_MOOD = 8, NOTHING = 0xFF,
 };
 enum { IDLE, PLAYING, PAUSED };
 enum { COVER_SHOWN, COVER_WAITS, COVER_READS };
@@ -36,10 +35,9 @@ static struct {
     uint32_t rain_time, letter_time, blink_time, line_time, dice;
     uint16_t line[LINE_CAPACITY + 3], shown[LINE_CAPACITY + 3];
     uint8_t line_length, typed, cursor_left, cursor_on, line_count, mood;
-    uint32_t book_time; /* when the book began to open, or 0 */
     uint32_t song, cover_time;
     int cover_file;
-    uint8_t book_step, redraw, cover, lute;
+    uint8_t cover, lute;
     uint8_t chosen, first_row;
     uint8_t head[COLUMNS], rune[COLUMNS][ROWS], level[COLUMNS][ROWS];
 } home __attribute__((section(".data"))) = {.chosen = NOTHING, .first_row = NOTHING, .cover_file = -1};
@@ -297,67 +295,6 @@ void close_home(void)
     stop_cover();
 }
 
-/* A column of runes on a dark page. */
-static void book_column(unsigned column, unsigned level)
-{
-    unsigned left = column * BOOK_CELL;
-    if (level == 0)
-        fill(left, 0, left + BOOK_CELL - 1, 319, THEME_BACK);
-    for (unsigned row = 0; row < BOOK_ROWS; row++)
-        draw_rune(left + 5, row * BOOK_CELL + 3, (column * 5 + row * 7 + home.dice) % RUNE_COUNT,
-                  level);
-}
-
-/* The screen opens like a book, from the middle to both sides. New columns glow, and dim one step
- * later. The dim runes stay until the next screen covers them. */
-static void step_book(uint32_t now)
-{
-    while (home.book_step < BOOK_STEPS && now - home.book_time >= home.book_step * BOOK_STEP_TICKS) {
-        unsigned step = home.book_step++, middle = BOOK_COLUMNS / 2;
-        if (step) {
-            book_column(middle - step, RAIN_LEVELS - 2);
-            book_column(middle + step - 1, RAIN_LEVELS - 2);
-        }
-        if (step < middle) {
-            book_column(middle - 1 - step, 0);
-            book_column(middle + step, 0);
-        }
-    }
-}
-
-/* Would the official code open a new screen now, instead of a message? */
-static int entry_opens(void)
-{
-    if (HOME_CHOSEN == 0)
-        return is_open(WINDOWS, MUSIC_WINDOW) == 1;
-    return HOME_CHOSEN >= 5 || LIBRARY_SONGS != 0;
-}
-
-/* Called by the official home screen instead of official_button(). */
-uint32_t next_button(void)
-{
-    uint32_t button = official_button(), now = TICKS;
-    if (home.book_time) {
-        if (has_message(LOCKED)) {
-            home.book_time = 0;
-            home.redraw = 1;
-            return button;
-        }
-        if (home.book_step < BOOK_STEPS)
-            return 0;
-        home.book_time = 0;
-        home.redraw = 1; /* in case home stays */
-        return BUTTON_SELECT;
-    }
-    if (button == BUTTON_SELECT && !HOME_SUBLIST && home.dice && entry_opens()) {
-        stop_cover();
-        home.book_time = now | 1;
-        home.book_step = 0;
-        return 0;
-    }
-    return button;
-}
-
 static void draw_everything(uint32_t now)
 {
     fill(0, 0, 239, 319, THEME_BACK);
@@ -407,12 +344,6 @@ void paint_home(void)
         }
         everything = 1;
     }
-    everything |= home.redraw;
-    home.redraw = 0;
-    if (home.book_time) {
-        step_book(now);
-        goto done;
-    }
     if (everything) {
         draw_everything(now);
         post_message(SHOW_BATTERY);
@@ -427,7 +358,6 @@ void paint_home(void)
     step_cover(now);
     draw_status_bar(everything);
 
-done:
     set_text_mode(text_mode);
     TEXT_BACK = text_back;
     TEXT_COLOR = text_color;
@@ -436,4 +366,4 @@ done:
 
 /* tools/home.py reads these addresses and points the official code to them. */
 __attribute__((section(".entries"), used)) static const void *const entries[] = {
-    (const void *)paint_home, (const void *)next_button, (const void *)close_home};
+    (const void *)paint_home, (const void *)close_home};

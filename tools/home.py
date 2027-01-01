@@ -1,7 +1,7 @@
 """Compile the NeoFantasy home screen and add it to the official home module.
 
 The new code goes after the official module in memory, past the space where the updater loads its
-flash writer. Two jumps lead to it: one from the official drawing function, one where it reads buttons.
+flash writer. One jump at the start of the official drawing function leads to it.
 """
 import struct
 
@@ -15,7 +15,6 @@ from dapimage import to_565
 HOME_MODULE = 21
 OFFICIAL_PAINT, OFFICIAL_START = 0x0307DD50, bytes.fromhex("2de9f04f")
 CLOSE_POINTER, OFFICIAL_CLOSE = 0x030247DC, 0x0307D1B5  # does nothing in the official code
-READ_BUTTON, OFFICIAL_READ = 0x0307DACA, jump(0x0307DACA, 0x03061B16, call=True)
 CODE_START, CODE_END = 0x0307E960, 0x03080B54
 COVER = 100  # an unused 1x1 placeholder in the official file
 COVER_SIZE = 124
@@ -55,14 +54,10 @@ def add_home(image):
     if module[paint:paint + 4] != OFFICIAL_START or address + length > CODE_START:
         raise ValueError("unexpected home module")
     parts, _ = compile_c("home", "paint_home", art_header())
-    paint_home, next_button, close_home = struct.unpack_from("<III", parts[CODE_START])
+    paint_home, close_home = struct.unpack_from("<II", parts[CODE_START])
     if min(parts) < CODE_START or max(start + len(code) for start, code in parts.items()) > CODE_END:
         raise ValueError("the home code does not fit")
     module[paint:paint + 4] = jump(OFFICIAL_PAINT, paint_home & ~1)
-    read = READ_BUTTON - address
-    if module[read:read + 4] != OFFICIAL_READ:
-        raise ValueError("unexpected home button code")
-    module[read:read + 4] = jump(READ_BUTTON, next_button & ~1, call=True)
     data, data_address = struct.unpack_from("<II", image.data, 0x208 + 32 * HOME_MODULE + 12)
     pointer = data - image.word(0x200) + 0x200 + CLOSE_POINTER - data_address
     if image.word(pointer) != OFFICIAL_CLOSE:

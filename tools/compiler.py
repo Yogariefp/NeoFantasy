@@ -36,10 +36,10 @@ def compile_c(name, entry, art_header):
     return parts, start & ~1
 
 
-def jump(source, target, call=False):
-    """A Thumb-2 B.W instruction, or BL for a call."""
+def jump(source, target):
+    """A Thumb-2 B.W instruction."""
     distance = target - source - 4
     sign = distance >> 31 & 1
     j1, j2 = (1 ^ (distance >> bit & 1) ^ sign for bit in (23, 22))
     return struct.pack("<HH", 0xF000 | sign << 10 | distance >> 12 & 0x3FF,
-                       (0xD000 if call else 0x9000) | j1 << 13 | j2 << 11 | distance >> 1 & 0x7FF)
+                       0x9000 | j1 << 13 | j2 << 11 | distance >> 1 & 0x7FF)
