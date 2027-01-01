@@ -12,10 +12,9 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image
-from unicorn import UC_ARCH_ARM, UC_HOOK_CODE, UC_MODE_MCLASS, UC_MODE_THUMB, Uc
+from unicorn import UC_ARCH_ARM, UC_HOOK_BLOCK, UC_HOOK_CODE, UC_MODE_MCLASS, UC_MODE_THUMB, Uc
 from unicorn.arm_const import (UC_ARM_REG_LR, UC_ARM_REG_PC, UC_ARM_REG_R0, UC_ARM_REG_R1,
-                               UC_ARM_REG_R2, UC_ARM_REG_R3, UC_ARM_REG_R7,
-                               UC_ARM_REG_SP)
+                               UC_ARM_REG_R2, UC_ARM_REG_R3, UC_ARM_REG_SP)
 
 from dapimage import DapImage, to_rgb
 
@@ -37,6 +36,15 @@ SONG_FILE, SONG_TITLE, SONG_ARTIST = 0x0304ADF4, 0x0304AF84, 0x0304B082
 SEND_SCREEN = 0x0306448A
 LOCK_PAINT, WHEEL_STEPS, UNLOCK_STEPS = 0x03065B62, 0x03023178, 0x030230A6
 REDRAW, LOCKED = 0x24, 0x25
+NOW_PAINT, NOW_BUTTONS, SONG_INFO, SONG_MEMORY = 0x0307EF4E, 0x03080AF4, 0x0304AD78, 0x031E0000
+SONG_ALBUM, FIND_LYRICS, OPEN_LYRICS, UPDATE_LYRICS = 0x0304B180, 0x0307DBA0, 0x0307DD92, 0x0307D640
+IS_FAVORITE, TAG_MODULE = 0x030640BC, 18
+MENU_MODULE, MENU_PAINT, MENU_BUTTONS = 22, 0x0307D950, 0x0307D5A8
+LIST_MODULE, LIST_PAINT, LIST_BUTTONS = 23, 0x0307E5C2, 0x0307DFE8
+LIST_RESET, LIST_LEVELS, LIST_FILL = 0x0307D418, 0x0307DE14, 0x0307DBF4
+ENTRY_NAME, READ_INDEX, LIST_LEVEL = 0x0307D4E2, 0x0307DDA8, 0x03024F82
+FOLDER_MODULE, FOLDER_PAINT, FOLDERS = 31, 0x0307E8F2, 0x030228A8
+NODES, NODE_SIZE = 0x031E1000, 0x270
 
 
 class Player:
@@ -55,7 +63,7 @@ class Player:
             self.cpu.hook_add(UC_HOOK_CODE, self._file_call, begin=address, end=address,
                               user_data=action)
         self.song, self.position, self.open_files, self.raised = None, 0, 0, 0
-        self.button = 0
+        self.button, self.replaced = 0, {}
         self.load(0)
         self.load(HOME_MODULE)
         word, half, byte = (self.writer(kind) for kind in "IHB")
@@ -74,6 +82,7 @@ class Player:
         half(0x0302385C, 0xFFFF)
         half(0x0302385E, 0xFFFF)
         half(0x03023144, 0xFFFF)
+        word(0x03023160, 0xFF000000)  # no touch of the wheel waiting
         half(0x0302386C, 0xEF)
         half(0x0302386E, 0x13F)
         self.call(SET_DIRECTION, 0)
@@ -95,12 +104,14 @@ class Player:
             offset = load - base + 0x200
             self.cpu.mem_write(address, bytes(self.image.data[offset:offset + length]))
         self.cpu.mem_write(words[6], bytes(words[7]))
+        self.cpu.ctl_flush_tb()  # another module may have run at the same address
 
     def _read_flash(self, cpu, address, size, _):
         offset, length, target = (cpu.reg_read(register) for register in
                                   (UC_ARM_REG_R1, UC_ARM_REG_R2, UC_ARM_REG_R3))
         if cpu.reg_read(UC_ARM_REG_R0) != 0x30000 or offset + length > len(self.image.data):
-            raise ValueError(f"bad flash read at {offset:#x}, {length} bytes")
+            raise ValueError(f"bad flash read at {offset:#x}, {length} bytes, "
+                             f"from {cpu.reg_read(UC_ARM_REG_LR):#x}")
         cpu.mem_write(target, bytes(self.image.data[offset:offset + length]))
         cpu.reg_write(UC_ARM_REG_R0, 0)
         cpu.reg_write(UC_ARM_REG_PC, cpu.reg_read(UC_ARM_REG_LR))
@@ -239,14 +250,145 @@ class Player:
     def write_text(self, address, text):
         self.cpu.mem_write(address, text.encode("utf-16-le") + b"\0\0")
 
-    def now_playing_line(self):
-        """Run the part of Now Playing that chooses its main line, and return the text."""
+    def read_text(self, address):
+        return bytes(self.cpu.mem_read(address, 256)).decode("utf-16-le", "replace").split("\0")[0]
+
+    def replace(self, address, action):
+        """Answer calls of an official function with a Python function of its first registers."""
+        if address in self.replaced:
+            self.cpu.hook_del(self.replaced[address])
+        self.replaced[address] = self.cpu.hook_add(UC_HOOK_CODE, self._file_call, begin=address, end=address,
+                                 user_data=action)
+
+    def open_now(self, view=0, album="", length=215_000, position=0, codec=6, rate=44100, bits=24,
+                 kbps=1411, number=2, count=5, lyrics=()):
+        """Open Now Playing with the song that play() has set."""
         self.load(NOW_PLAYING)
-        self.cpu.reg_write(UC_ARM_REG_SP, STACK_TOP)
-        self.cpu.reg_write(UC_ARM_REG_R7, 0)
-        self.cpu.emu_start(0x0307F9CC | 1, 0x0307F9EE, count=10_000)
-        text = bytes(self.cpu.mem_read(0x03024804, 256)).decode("utf-16-le", "replace")
-        return text.split("\0")[0]
+        self.load(TAG_MODULE)
+        self.cpu.mem_write(MESSAGES, bytes(64))
+        word, half, byte = (self.writer(kind) for kind in "IHB")
+        word(SONG_INFO, SONG_MEMORY)
+        self.cpu.mem_write(SONG_MEMORY, struct.pack("<4I", length, position, rate, kbps * 1000))
+        word(SONG_MEMORY + 0x9C, bits)
+        word(0x0304B4D4, codec)
+        self.write_text(SONG_ALBUM, album)
+        half(0x03023982, number)
+        half(0x03023980, count)
+        byte(0x030232BA, view)
+        byte(0x03023924, 0 if self.read(0x0302312E, "B") == 1 else 3)
+        byte(0x0302314A, 3)
+        byte(0x0302314B, 0)
+        word(0x0304ADB0, 0xFFFFFFFF)
+        self.lyrics = lyrics  # texts that change every ten seconds
+        for address, action in ((IS_FAVORITE, lambda *_: 0), (OPEN_LYRICS, lambda *_: 0),
+                                (FIND_LYRICS, lambda *_: 0 if self.lyrics else -1),
+                                (UPDATE_LYRICS, self._update_lyrics)):
+            self.replace(address, action)
+        self.post(0x39)
+
+    def _update_lyrics(self, time, *_):
+        times = struct.pack("<2I", *(self.read(0x03024958 + step) for step in (0, 4)))
+        line = (time or self.read(SONG_MEMORY + 4)) // 10_000
+        now = struct.pack("<2I", line * 10_000, (line + 1) * 10_000)
+        if time or now != times:
+            self.cpu.mem_write(0x03024958, now)
+            self.write_text(0x03024D78, self.lyrics[line] if line < len(self.lyrics) else "")
+            self.post(0x50)
+        return 0
+
+    def count(self, action):
+        """How many instructions an action takes."""
+        total = [0]
+
+        def add(cpu, address, size, _):
+            total[0] += size // 2
+
+        hook = self.cpu.hook_add(UC_HOOK_BLOCK, add)
+        action()
+        self.cpu.hook_del(hook)
+        return total[0]
+
+    def run_now(self, milliseconds, step=10):
+        self._run(NOW_PAINT, milliseconds, step, SONG_MEMORY + 4)
+
+    def _run(self, paint, milliseconds, step=10, position=None):
+        for moment in range(0, milliseconds, step):
+            self.writer("I")(TICKS, self.read(TICKS) + step // 10)
+            if position:
+                self.writer("I")(position, self.read(position) + step)
+                if moment % 400 == 0:
+                    self.post(0x40)
+            self.call(paint)
+            address = MESSAGES + REDRAW // 32 * 4
+            self.writer("I")(address, self.read(address) & ~(1 << REDRAW % 32))
+
+    def press_now(self, button):
+        self.button = button
+        self.call(NOW_BUTTONS)
+
+    def open_menu(self, chosen=0):
+        self.load(MENU_MODULE)
+        self.cpu.mem_write(MESSAGES, bytes(64))
+        self.cpu.mem_write(0x0302480C, bytes((7, 0, chosen, 0, 0, 0)))
+        self.post(0x15F)
+
+    def run_menu(self, milliseconds=10):
+        self._run(MENU_PAINT, milliseconds)
+
+    def open_list(self, kind, entries, heading=None):
+        """Open a library list. entries(level) gives the names at that level."""
+        self.load(LIST_MODULE)
+        self.cpu.mem_write(MESSAGES, bytes(64))
+        self.writer("H")(0x030235C0, kind)
+        self.writer("H")(0x030247F8, heading or 80 + kind)
+        self.entries = entries
+        self.replace(ENTRY_NAME, self._entry_name)
+        self.replace(READ_INDEX, self._read_index)
+        half = self.writer("H")
+        for address in range(0x030232CA, 0x030232D8, 2):
+            half(address, len(entries(0)))
+        for function in (LIST_RESET, LIST_LEVELS, LIST_FILL):
+            self.call(function)
+        self.post(0x162)
+
+    def _entry_name(self, target, number, _):
+        names = self.entries(self.read(LIST_LEVEL, "H"))
+        self.write_text(target, names[number] if number < len(names) else "")
+        return 0
+
+    def _read_index(self, _, number, what):
+        level = self.read(LIST_LEVEL, "H")
+        extra = self.read(0x0302480C + 2 * level, "H") == 0x600 and level > 0
+        return len(self.entries(level)) + extra if what == 2 else 0
+
+    def run_list(self, milliseconds=10):
+        self._run(LIST_PAINT, milliseconds)
+
+    def press_list(self, button):
+        self.button = button
+        self.call(LIST_BUTTONS)
+
+    def open_folder(self, names, chosen=0, first=0):
+        """Open a folder. Names that end with / are folders."""
+        self.load(FOLDER_MODULE)
+        self.cpu.mem_write(MESSAGES, bytes(64))
+        word, half = self.writer("I"), self.writer("H")
+        for row, name in enumerate(names[first:first + 7]):
+            node = NODES + row * NODE_SIZE
+            word(node + 4, node + NODE_SIZE)
+            self.cpu.mem_write(node + 0x4E, bytes((0 if name.endswith("/") else 4,)))
+            self.write_text(node + 0x70, name.rstrip("/"))
+        word(FOLDERS, NODES)
+        half(0x03022A74, 1)
+        half(0x030228B4 + 56, len(names))
+        half(0x03022A78, first)
+        half(0x03022A96, chosen)
+        half(0x03022A98, chosen)
+        half(0x03025930, 0)
+        self.post(0x141)
+
+    def run_folder(self, milliseconds=10):
+        self._run(FOLDER_PAINT, milliseconds)
 
     def run(self, milliseconds, step=10):
         """Paint again and again, like the player's main loop. A tick is 10 ms."""

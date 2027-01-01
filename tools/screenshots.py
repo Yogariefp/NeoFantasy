@@ -1,6 +1,6 @@
 """Save the README pictures: screenshots.py IMAGE OUTPUT_FOLDER
 
-The home and lock screens come from the emulator, the rest from the pictures stored in the update file.
+The home and lock screens, Now Playing and the lists come from the emulator, the rest from the pictures stored in the update file.
 None are photos of a running player.
 """
 import io
@@ -13,9 +13,12 @@ from PIL import Image
 
 import build
 from dapimage import DapImage, to_rgb
-from emulator import LOCKED, WHEEL_DOWN, Player
+from emulator import LOCKED, SELECT, WHEEL_DOWN, Player
 
-SCREENS = {"boot": 127, "castle": 2, "rune-rain": 3, "dragon": 4, "default-cover": 138}
+TOMES = {0: ["Ashes of the North", "Ember Throne", "Moonlit Keep", "Runebound",
+             "Songs of the Elder Grove", "Tides", "Wyrm of the West", "Zenith"],
+         1: ["Rootsong", "The Green Between", "Mushroom Ring Waltz", "Elder Grove", "Fawn and Fern"]}
+SCREENS = {"boot": 127, "castle": 2, "rune-rain": 3, "dragon": 4, "default-cover": 100}
 PICKER = (12, 13, 14, 15)
 ICONS = (157, 158, 159, 160, 161, 163, 165, 166, 167, 171, 172, 173)
 GAP = 8
@@ -76,12 +79,28 @@ def main():
     frame = b"\0image/jpeg\0\x03\0" + cover.getvalue()
     frame = b"APIC" + struct.pack(">I", len(frame)) + b"\0\0" + frame
     length = bytes(len(frame) >> shift & 127 for shift in (21, 14, 7, 0))
+    song = b"ID3\x03\0\0" + length + frame + b"\xff\xfb\x90\0" * 2000
     player = Player(bytes(image.data))
     player.open_home()
-    player.play("The Green Between", song=b"ID3\x03\0\0" + length + frame + b"\xff\xfb\x90\0" * 2000,
-                file="a.mp3")
+    player.play("The Green Between", artist="Oakhart & Thistle", song=song, file="a.mp3")
     player.run(1600)
     player.screen().save(folder / "home-playing.png")
+    player.open_now(album="Songs of the Elder Grove", position=69_000)
+    player.writer("H")(0x03023904, 4)  # a full battery
+    player.run_now(900)
+    player.screen().save(folder / "now-playing.png")
+
+    player.open_menu(3)
+    player.run_menu()
+    player.screen().save(folder / "library.png")
+    player.open_list(3, TOMES.__getitem__)
+    for _ in range(4):
+        player.press_list(WHEEL_DOWN)
+        player.run_list()
+    player.screen().save(folder / "tomes.png")
+    player.press_list(SELECT)
+    player.run_list()
+    player.screen().save(folder / "tome.png")
 
     player = Player(bytes(image.data))
     player.lock()

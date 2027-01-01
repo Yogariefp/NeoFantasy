@@ -252,6 +252,55 @@ def cover(size):
     return image
 
 
+def now_playing(lit, columns, rows, place, size):
+    """Now Playing without a song's cover, with its runes asleep or lit."""
+    image = Image.new("RGB", (WIDTH, HEIGHT), "black")
+    draw = ImageDraw.Draw(image)
+    dice = random.Random(8)
+    for left in columns:
+        for top in rows:
+            draw_rune(draw, dice.randrange(len(RUNES)), left, top, 2,
+                      mix(GEM, LIGHT, dice.choice((0, 0, 0.3, 0.8))) if lit else DEEP)
+    x, y = place
+    image.paste(cover(size), place)
+    for right in (0, 1):
+        for bottom in (0, 1):
+            corner_x = x + size + 1 if right else x - 2
+            corner_y = y + size + 1 if bottom else y - 2
+            in_x, in_y = (-12 if right else 12), (-12 if bottom else 12)
+            draw.line((corner_x + in_x, corner_y, corner_x, corner_y, corner_x, corner_y + in_y),
+                      LIGHT)
+    return image
+
+
+ICONS = {  # 16 x 16, drawn on a grid: lines, filled polygons and dots
+    "song": ("line 6 12 6 2 13 2 13 10", "line 6 5 13 5", "oval 2 10 6 14", "oval 9 8 13 12"),
+    "person": ("fill 8 1 12 5 11 8 5 8 4 5", "fill 2 15 4 10 12 10 14 15"),
+    "book": ("line 8 4 5 2 1 2 1 13 5 13 8 15 11 13 15 13 15 2 11 2 8 4 8 15", "line 3 5 6 6",
+             "line 3 8 6 9", "line 10 6 13 5", "line 10 9 13 8"),
+    "realm": ("fill 1 14 6 4 11 14", "line 8 8 11 3 15 14 11 14", "oval 1 1 4 4"),
+    "chest": ("line 1 6 3 2 13 2 15 6 15 14 1 14 1 6 15 6", "fill 7 5 9 5 9 9 7 9"),
+    "star": ("fill 8 1 10 6 15 6 11 9 13 14 8 11 3 14 5 9 1 6 6 6",),
+    "play": ("fill 4 2 13 8 4 14",),
+}
+
+
+def icon_rows(name):
+    """A small picture in one colour, as 16 rows of 16 bits."""
+    image = Image.new("1", (16, 16))
+    draw = ImageDraw.Draw(image)
+    for stroke in ICONS[name]:
+        kind, *points = stroke.split()
+        points = list(map(int, points))
+        if kind == "line":
+            draw.line(points, 1)
+        elif kind == "oval":
+            draw.ellipse(points, 1)
+        else:
+            draw.polygon(points, 1)
+    return [sum(1 << x for x, on in enumerate(row) if on) for row in np.asarray(image)]
+
+
 def wallpaper_picker(index, original, wallpapers):
     """The picker shows the chosen card in a frame, with its neighbours on both sides."""
     sheet = Image.new("RGB", (WIDTH, 128), "black")

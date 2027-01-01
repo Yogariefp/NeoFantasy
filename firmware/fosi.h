@@ -47,6 +47,12 @@ void draw_text(Box *, Box *, const uint16_t *, unsigned align);
 void draw_string(int left, int top, const uint16_t *);
 void draw_menu_text(int left, int top, int width, int height, unsigned align, unsigned text);
 int is_open(uint32_t windows, uint32_t window);
+int is_favorite(void);
+void copy_memory(void *to, const void *from, unsigned length);
+void copy_menu_text(unsigned text, uint16_t *to, unsigned length);
+/* Text that is too long for its box. Its ground is THEME_ACCENT. Points are y << 16 | x. */
+void start_scroll(Box *, uint32_t place, uint32_t step, uint32_t start, const uint16_t *, unsigned);
+void step_scroll(const uint16_t *);
 
 #define TICKS VALUE(uint32_t, 0x03023298) /* 100 a second */
 #define TEXT_COLOR VALUE(uint16_t, 0x0302385C)
@@ -60,7 +66,7 @@ int is_open(uint32_t windows, uint32_t window);
 #define HOME_TEXT(entry) VALUE(uint16_t, 0x030247E6 + 8 * (entry))
 #define HOME_CHOSEN VALUE(uint16_t, 0x03024860)
 #define HOME_ENTRIES 8
-#define HOME_POPUP VALUE(uint32_t, 0x030247C4) /* the window on top of home, or 0 */
+#define HOME_POPUP VALUE(uint32_t, 0x030247C4) /* the window on top of home or Now Playing, or 0 */
 
 /* The lock screen. The official code adds a step for each turn and takes steps away when idle. */
 #define UNLOCK_STEPS VALUE(uint16_t, 0x030230A6)
@@ -99,5 +105,12 @@ enum { COVER_MODULE = 18, COVER_SPEED = 0x1A };
 
 enum { REDRAW = 0x24, REDRAW_AFTER_POPUP = 0x2F, HOME_REDRAW = 0x32, HOME_MOVED = 0x33,
        SHOW_BATTERY = 0x1F, CHARGING = 0x1C, LOCKED = 0x25, UNLOCK_MOVED = 0x95,
-        SHOW_VOLUME = 0x19A, SCROLL_TEXT = 0x148 };
+       SHOW_VOLUME = 0x19A, SCROLL_TEXT = 0x148 };
+
+/* The lock screen or a message is in front. Both ask for a redraw when they close. */
+static inline int is_covered(uint32_t popup)
+{
+    return has_message(LOCKED) ||
+        (popup && !has_message(REDRAW) && !has_message(REDRAW_AFTER_POPUP));
+}
 #endif

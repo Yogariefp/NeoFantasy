@@ -1,13 +1,13 @@
 # Install NeoFantasy
 
-Version 213 **has not been tested on a player yet**. Version 211 was installed this way on one player: one file copied to internal storage, with no extra tools.
+Version 214 **has not been tested on a player yet**. Version 211 was installed this way on one player: one file copied to internal storage, with no extra tools.
 
 ## Before you start
 
 - The player must be running Fosi Audio's official firmware or an earlier NeoFantasy. This method does not work from custom firmware such as NeoPod: restore the official firmware through recovery mode first.
 - Charge the battery and back up your files.
 - Keep the official update file, so you can go back.
-- Check the download. In PowerShell, run `Get-FileHash DP3_V213.IMG` and compare the result with `SHA256SUMS.txt`. If they differ, don't install the file.
+- Check the download. In PowerShell, run `Get-FileHash DP3_V214.IMG` and compare the result with `SHA256SUMS.txt`. If they differ, don't install the file.
 
 ## Install
 
@@ -15,7 +15,7 @@ Version 213 **has not been tested on a player yet**. Version 211 was installed t
 2. Open the player's **internal storage**, not the microSD card.
    If the computer shows only the microSD card, stop here. Installing from the microSD card is not supported by the start-up update check found in V1.37.
 3. Delete any other `DP3_V###.IMG` or `RKNANOFW.IMG` file there. The player picks the highest number.
-4. Copy `DP3_V213.IMG` to the top level, not into a folder.
+4. Copy `DP3_V214.IMG` to the top level, not into a folder.
 5. Eject the player safely and unplug it.
 6. Turn the player off and on. Leave it alone until the update finishes.
 7. For the fantasy names, choose **English** or **BahasaIndonesia**.

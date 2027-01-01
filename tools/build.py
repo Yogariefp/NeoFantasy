@@ -12,13 +12,15 @@ import numpy as np
 import artwork
 from dapimage import DapImage, to_565, to_rgb
 from home import add_home
+from lists import add_lists
 from lock import add_lock, with_sleeping_ring
 from names import LANGUAGES
+from now import add_now
 
 SLOT_BYTES, SLOT_TEXT = 258, 58
 KEY = 0xF800  # shown as transparent
-VERSION = 213
-BUILD_DATE = (0x2026, 0x1231)
+VERSION = 214
+BUILD_DATE = (0x2027, 0x0101)
 SHARED_PARTS = (0, 5, 11, *range(38, 40), 125, 126)
 DARK_PARTS = tuple(range(129, 293))
 # Battery pictures keep their warning colours.
@@ -27,19 +29,15 @@ WALLPAPERS, PICKER = (2, 3, 4), (12, 13, 14, 15)
 CHARGING = (6, 7, 8, 9, 10)
 CLOCK, CLOCK_ACCENT = tuple(range(16, 27)), tuple(range(27, 38))
 SPINNER = tuple(range(209, 218))
-BOOT, FAREWELL, ALBUM = 127, 128, 138
-ALBUM_SQUARE = (22, 35, 146)
+BOOT, FAREWELL = 127, 128
+# Now Playing and its controls stood on dark grey. Now they stand on black.
+ON_BLACK, GREY = (*range(155, 182), 220), 0x10A2
 # movw r0, #colour: the accent of the dark theme.
 ACCENT_CODE = {0x3EC9C: 0xF220}
 # The two places that choose the theme: reading the saved settings, and the settings menu.
 # (module, address, official code, new code)
 DARK_ONLY = ((1, 0x0307E214, "94f8d802", "002000bf"),  # movs r0, #0; nop
              (32, 0x0307E868, "84f8d852", "aff30080"))  # nop.w
-# Now Playing copies the file name to its main line. Take the title from the tags when there is one:
-# the source moves on by 0x190 bytes, and only file names lose their ending.
-SONG_TITLES = ((27, 0x0307F9D0, "adf80c70bdf80c1033f811206ab320f81120491c89b2adf80c108029f2d3",
-                "b3f89021160018bf03f5c873002133f8112052b320f81120491c8029f7d3"),
-               (27, 0x0307FA3A, "8ab220f81270", "20f811706eb9"))
 
 
 def movw(register, value):
@@ -113,10 +111,10 @@ def paint(image):
             picture = image.pictures[index]
             rgb, drawn = artwork.clock_digit(text, picture.width, picture.height, color)
             image.set_pixels(index, np.where(drawn, to_565(rgb), KEY).astype(np.uint16))
-    x, y, size = ALBUM_SQUARE
-    album = image.pixels(ALBUM)
-    album[y:y + size, x:x + size] = to_565(artwork.as_array(artwork.cover(size)))
-    image.set_pixels(ALBUM, album)
+    for index in ON_BLACK:
+        pixels = image.pixels(index)
+        pixels[pixels == GREY] = 0
+        image.set_pixels(index, pixels)
 
 
 def set_accent(image):
@@ -141,9 +139,11 @@ def build(stock_path):
     rename_menus(image)
     paint(image)
     set_accent(image)
-    change_code(image, DARK_ONLY + SONG_TITLES)
+    change_code(image, DARK_ONLY)
     add_home(image)
     add_lock(image)
+    add_now(image)
+    add_lists(image)
     struct.pack_into("<HH", image.data, 0, *BUILD_DATE)
     data = image.finish()
     if not DapImage(data).is_valid():

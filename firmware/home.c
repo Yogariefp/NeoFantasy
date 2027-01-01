@@ -317,9 +317,7 @@ static void draw_everything(uint32_t now)
 
 void paint_home(void)
 {
-    /* The lock screen or a message is in front. Both ask for a redraw when they close. */
-    if (has_message(LOCKED) ||
-        (HOME_POPUP && !has_message(REDRAW) && !has_message(REDRAW_AFTER_POPUP))) {
+    if (is_covered(HOME_POPUP)) {
         stop_cover();
         return;
     }

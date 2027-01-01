@@ -96,18 +96,6 @@ class HomeTests(unittest.TestCase):
         self.assertEqual(pictures[0], pictures[2])  # no title: the file name
         self.assertNotEqual(pictures[0], pictures[3])
 
-    def test_now_playing_uses_the_title_from_the_tags(self):
-        player = Player(self.data)
-        for title, file, expected in (
-                ("Still Dr. Dre", "02 still.flac", "Still Dr. Dre"), ("夜光前夜", "a.mp3", "夜光前夜"),
-                ("", "03. Runes.flac", "03. Runes"), ("", "Runes.mp3", "Runes"),
-                ("T" * 126, "a.mp3", "T" * 126)):
-            player.play(title, file=file)
-            self.assertEqual(player.now_playing_line(), expected)
-        stock = Player(STOCK.read_bytes())
-        stock.play("Title", file="Runes.mp3")
-        self.assertEqual(stock.now_playing_line(), "Runes")
-
     def test_select_opens_the_entry_at_once(self):
         for entry in range(8):
             self.assertEqual(self.open(entry).select(), 0, entry)

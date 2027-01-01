@@ -6,23 +6,29 @@ NeoFantasy changes how the player looks and speaks, and adds its own home and lo
 
 - **A living home screen:** runes rain behind the cover, and a quote types itself letter by letter. The quotes change when music plays or pauses, and take turns with the song title and the artist from the file's tags.
 - **Unlocking runes:** each wheel step wakes two runes of a ring. When all twelve glow, the seal lights up and the gate opens.
+- **Now Playing between rune walls:** the runes beside the cover light up one by one as the song goes on. Below it are the title, artist, album and format, and a bar of blocks. Lyrics, file details and seeking work as before.
+- **Lists like tomes:** the library, albums, artists, songs and folders share one look, with icons, the name of the opened album or artist as the heading, and the place in the list.
 - **Song covers on home:** the cover of the song that is playing takes the place of the lute. The lute stays for songs without a cover. The official decoder reads ordinary JPEG covers, but not PNG or progressive JPEG.
-- **Titles from the tags:** Now Playing shows the song's title instead of its file name. Files without a title still show their name.
+- **Titles from the tags:** Now Playing shows the song's title instead of its file name. Files without a title still show their name. Treasures (favourites) still list file names, because the official firmware stores those.
 - **One dark emerald theme:** the same green runs through the menus, the wallpapers and the artwork. The light theme is switched off.
 - **Three lock screen wallpapers:** a castle at night, falling runes and a dragon under the aurora, with new clock digits.
 - **A charging potion:** the flask fills up as the battery charges.
 - **Rune animations and artwork:** a rune circle at start-up, runes while loading, a crescent moon at power-off, and a lute cover for music without artwork.
 - **Fantasy names in English and Indonesian:** artists are Bards or Pujangga, albums are Tomes or Kitab, and playlists are Scrolls or Gulungan.
 
-> **Status:** version 210 (new home screen) was installed on one player by copying the file to its internal storage, and works. Version 211 (unlocking runes and titles from the tags) also runs on it. Version 213 adds song covers on home and slower timing. It passes its tests in an emulator but **has not run on a player yet**. Not every feature has been checked one by one. Installing modified firmware can leave a player unable to start. This is an independent project, not a Fosi Audio release.
+> **Status:** version 210 (new home screen) was installed on one player by copying the file to its internal storage, and works. Version 211 (unlocking runes and titles from the tags) also runs on it. Version 213 added song covers on home and slower timing. Version 214 adds the new Now Playing and lists. It passes its tests in an emulator but **has not run on a player yet**. Not every feature has been checked one by one. Installing modified firmware can leave a player unable to start. This is an independent project, not a Fosi Audio release.
 
 ## Screenshots
 
-The home and lock screens were drawn by an emulator running the firmware code. The other pictures come straight from the update file. None are photos of a running player.
+The home and lock screens, Now Playing and the lists were drawn by an emulator running the firmware code, with made-up songs. The other pictures come straight from the update file. None are photos of a running player.
 
 | Home | Home with music | Unlocking |
 |:---:|:---:|:---:|
 | ![Home screen with rune rain and a typed quote](docs/screenshots/home.gif) | ![Home screen with a song cover](docs/screenshots/home-playing.png) | ![Runes light up and the gate opens](docs/screenshots/unlock.gif) |
+
+| Now Playing | Library | Tomes | A tome |
+|:---:|:---:|:---:|:---:|
+| ![Now Playing with lit runes beside the cover](docs/screenshots/now-playing.png) | ![Library menu with icons](docs/screenshots/library.png) | ![List of albums](docs/screenshots/tomes.png) | ![Songs of one album](docs/screenshots/tome.png) |
 
 | Start-up | Castle | Falling runes | Dragon | Default cover |
 |:---:|:---:|:---:|:---:|:---:|
@@ -64,9 +70,11 @@ python -m venv .venv
 .venv\Scripts\python tests/test_home.py
 .venv\Scripts\python tests/test_lock.py
 .venv\Scripts\python tests/test_cover.py
+.venv\Scripts\python tests/test_now.py
+.venv\Scripts\python tests/test_list.py
 ```
 
-This writes `release/DP3_V213.IMG` and its checksum, `release/SHA256SUMS.txt`. The number is the NeoFantasy version.
+This writes `release/DP3_V214.IMG` and its checksum, `release/SHA256SUMS.txt`. The number is the NeoFantasy version.
 
 To install the result, see [INSTALL.md](INSTALL.md).
 
@@ -78,11 +86,15 @@ NeoFantasy's own source code is in [`firmware/`](firmware) (C, runs on the playe
 |---|---|
 | `firmware/home.c` | The home screen |
 | `firmware/lock.c` | The lock screen and the unlocking runes |
+| `firmware/now.c` | Now Playing |
+| `firmware/list.c` | The library menu, its lists and the folders |
 | `firmware/fosi.h`, `firmware/fosi.ld` | The official functions and variables they use |
 | `tools/home.py` | Compiles the home screen and adds it to the official home module |
 | `tools/lock.py` | Draws the runes and puts the lock screen in place of the official one |
+| `tools/now.py` | Draws the rune walls and puts Now Playing in place of the official one |
+| `tools/lists.py` | Compiles the lists and adds them to the three official list modules |
 | `tools/compiler.py` | Compiles the C code |
-| `tools/emulator.py` | Runs the home and lock screens on a computer |
+| `tools/emulator.py` | Runs the new screens on a computer |
 | `tools/dapimage.py` | Reads and changes the update file: header, texts, pictures, modules and checksum |
 | `tools/names.py` | The fantasy names |
 | `tools/artwork.py` | Draws the screens, wallpapers, flask, clock digits and cover |
@@ -90,9 +102,9 @@ NeoFantasy's own source code is in [`firmware/`](firmware) (C, runs on the playe
 | `tools/contact_sheet.py` | Shows every picture in an image, for checking |
 | `tools/screenshots.py` | Saves the pictures shown above |
 | `tests/test_build.py` | Checks the finished image |
-| `tests/test_home.py`, `tests/test_lock.py`, `tests/test_cover.py` | Check the home and lock screens and the song covers in the emulator |
+| `tests/test_home.py`, `tests/test_lock.py`, `tests/test_cover.py`, `tests/test_now.py`, `tests/test_list.py` | Check the new screens and the song covers in the emulator |
 
-Official code is changed in these places: the accent colour (one constant), the theme choice (two instructions), one jump to the new home screen and the function called when it closes, the main line of Now Playing (two short pieces), the wheel check that ends the lock (one instruction) and the lock screen's drawing function, which is replaced.
+Official code is changed in these places: the accent colour (one constant), the theme choice (two instructions), one jump to the new home screen and the function called when it closes, one jump in each of the three list modules, the wheel check that ends the lock (one instruction), and the drawing functions of the lock screen and Now Playing, which are replaced.
 
 ## Credits
 
@@ -100,6 +112,6 @@ Official code is changed in these places: the accent colour (one constant), the 
 - **[JetBrains Mono](https://github.com/JetBrains/JetBrainsMono)** (SIL Open Font License 1.1): lettering on the boot screen.
 - **NumPy, Pillow, Zig and Unicorn Engine:** used to build and test. None of their code is in the update file.
 
-The concept began as an earlier version of NeoFantasy based on NeoPod and EchoPod. This version is a new project and contains none of their code. That earlier work did help in understanding the update file. The quotes and the home screen layout (cover size, quote bar and timing) follow the earlier NeoFantasy.
+The concept began as an earlier version of NeoFantasy based on NeoPod and EchoPod. This version is a new project and contains none of their code. That earlier work did help in understanding the update file. The quotes, the home screen layout (cover size, quote bar and timing) and the idea for Now Playing follow the earlier NeoFantasy.
 
 AI coding tools were used to write the code and draw the artwork.

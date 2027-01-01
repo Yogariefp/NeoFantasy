@@ -12,7 +12,9 @@ sys.path.insert(0, str(ROOT / "tools"))
 import artwork  # noqa: E402
 import build  # noqa: E402
 import home  # noqa: E402
+import lists  # noqa: E402
 import lock  # noqa: E402
+import now  # noqa: E402
 from dapimage import HEADER, DapImage, crc32, to_rgb  # noqa: E402
 from names import LANGUAGES  # noqa: E402
 
@@ -53,14 +55,16 @@ class BuildTests(unittest.TestCase):
             for entry in names:
                 end = block + (entry + 1) * build.SLOT_BYTES
                 allowed[end - build.SLOT_BYTES + build.SLOT_TEXT:end] = True
-        for module, address, _, new in build.DARK_ONLY + build.SONG_TITLES:
+        for module, address, _, new in build.DARK_ONLY:
             offset, start, _ = self.stock.module(module)
             first = offset + address - start
             allowed[first:first + len(new) // 2] = True
-        for table in (0x208 + 32 * home.HOME_MODULE, self.image.copy_offset + 0x208
-                      + 32 * home.HOME_MODULE):
-            allowed[table:table + 12] = table < 0x1000
-        for index in (home.COVER, *range(lock.RING_PART, lock.SEAL + 1)):
+        for module in (home.HOME_MODULE, *lists.LISTS):
+            allowed[0x208 + 32 * module:0x208 + 32 * module + 12] = True
+        offset, start, _ = self.stock.module(now.NOW_MODULE)
+        for first, end in now.PLACES:
+            allowed[offset + first - start:offset + end - start] = True
+        for index in (home.COVER, now.LIT_RUNES, *range(lock.RING_PART, lock.SEAL + 1)):
             entry = self.image.picture_offset + 32 + 16 * index
             allowed[entry:entry + 16] = True
         offset, start, _ = self.stock.module(0)
@@ -119,6 +123,19 @@ class BuildTests(unittest.TestCase):
         changed = [i for i in range(length) if self.stock.data[old + i] != self.data[new + i]]
         paint = home.OFFICIAL_PAINT - address
         self.assertTrue(changed and set(changed) <= set(range(paint, paint + 4)))
+
+    def test_only_the_jump_changes_in_the_official_list_modules(self):
+        for number, paint in lists.LISTS.items():
+            old, address, length = self.stock.module(number)
+            new, _, longer = self.image.module(number)
+            changed = {i for i in range(length) if self.stock.data[old + i] != self.data[new + i]}
+            self.assertTrue(changed and changed <= set(range(paint - address, paint - address + 4)))
+            self.assertLessEqual(address + longer, lists.CODE_END)
+
+    def test_list_code_stays_clear_of_every_module_that_loads_beside_it(self):
+        for number in (24, 25, 26):  # the library list loads these
+            _, address, length = self.stock.module(number)
+            self.assertLessEqual(address + length, lists.CODE_START)
 
     def test_new_names_are_not_much_longer(self):
         for names in LANGUAGES.values():
