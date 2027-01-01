@@ -31,6 +31,7 @@ set_cover_mode = 0x03083A91;
 set_cover_top = 0x03083A8B;
 raise_speed = 0x030670E1;
 lower_speed = 0x0306712D;
+read_flash = 0x03067511;
 is_favorite = 0x030640BD;
 copy_memory = 0x03054E35;
 copy_menu_text = 0x030630C3;

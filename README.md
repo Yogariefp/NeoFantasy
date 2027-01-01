@@ -9,14 +9,14 @@ NeoFantasy changes how the player looks and speaks, and adds its own home and lo
 - **Now Playing between rune walls:** the runes beside the cover light up one by one as the song goes on. Below it are the title, artist, album and format, and a bar of blocks. Lyrics, file details and seeking work as before.
 - **Lists like tomes:** the library, albums, artists, songs and folders share one look, with icons, the name of the opened album or artist as the heading, and the place in the list.
 - **Song covers on home:** the cover of the song that is playing takes the place of the lute. The lute stays for songs without a cover. The official decoder reads ordinary JPEG covers, but not PNG or progressive JPEG.
-- **Titles from the tags:** Now Playing shows the song's title instead of its file name. Files without a title still show their name. Treasures (favourites) still list file names, because the official firmware stores those.
+- **Titles from the tags:** Now Playing shows the song's title instead of its file name. Treasures (favourites) look up their titles in the library, when it holds up to 1500 songs. Files without a title still show their name.
 - **One dark emerald theme:** the same green runs through the menus, the wallpapers and the artwork. The light theme is switched off.
 - **Three lock screen wallpapers:** a castle at night, falling runes and a dragon under the aurora, with new clock digits.
 - **A charging potion:** the flask fills up as the battery charges.
 - **Rune animations and artwork:** a rune circle at start-up, runes while loading, a crescent moon at power-off, and a lute cover for music without artwork.
 - **Fantasy names in English and Indonesian:** artists are Bards or Pujangga, albums are Tomes or Kitab, and playlists are Scrolls or Gulungan.
 
-> **Status:** version 210 (new home screen) was installed on one player by copying the file to its internal storage, and works. Version 211 (unlocking runes and titles from the tags) also runs on it. Version 213 added song covers on home and slower timing. Version 214 adds the new Now Playing and lists. It passes its tests in an emulator but **has not run on a player yet**. Not every feature has been checked one by one. Installing modified firmware can leave a player unable to start. This is an independent project, not a Fosi Audio release.
+> **Status:** version 210 (new home screen) was installed on one player by copying the file to its internal storage, and works. Version 211 (unlocking runes and titles from the tags) also runs on it. Version 213 added song covers on home and slower timing. Version 214 adds the new Now Playing and lists, and its lists were seen on that player. Version 215 fixes a cut number in the lists and adds titles to Treasures. It passes its tests in an emulator but **has not run on a player yet**. Not every feature has been checked one by one. Installing modified firmware can leave a player unable to start. This is an independent project, not a Fosi Audio release.
 
 ## Screenshots
 
@@ -74,7 +74,7 @@ python -m venv .venv
 .venv\Scripts\python tests/test_list.py
 ```
 
-This writes `release/DP3_V214.IMG` and its checksum, `release/SHA256SUMS.txt`. The number is the NeoFantasy version.
+This writes `release/DP3_V215.IMG` and its checksum, `release/SHA256SUMS.txt`. The number is the NeoFantasy version.
 
 To install the result, see [INSTALL.md](INSTALL.md).
 

@@ -63,7 +63,7 @@ class Player:
             self.cpu.hook_add(UC_HOOK_CODE, self._file_call, begin=address, end=address,
                               user_data=action)
         self.song, self.position, self.open_files, self.raised = None, 0, 0, 0
-        self.button, self.replaced = 0, {}
+        self.button, self.replaced, self.library = 0, {}, b""
         self.load(0)
         self.load(HOME_MODULE)
         word, half, byte = (self.writer(kind) for kind in "IHB")
@@ -109,6 +109,11 @@ class Player:
     def _read_flash(self, cpu, address, size, _):
         offset, length, target = (cpu.reg_read(register) for register in
                                   (UC_ARM_REG_R1, UC_ARM_REG_R2, UC_ARM_REG_R3))
+        if cpu.reg_read(UC_ARM_REG_R0) == 0x30001 and offset + length <= len(self.library):
+            cpu.mem_write(target, self.library[offset:offset + length])
+            cpu.reg_write(UC_ARM_REG_R0, 0)
+            cpu.reg_write(UC_ARM_REG_PC, cpu.reg_read(UC_ARM_REG_LR))
+            return
         if cpu.reg_read(UC_ARM_REG_R0) != 0x30000 or offset + length > len(self.image.data):
             raise ValueError(f"bad flash read at {offset:#x}, {length} bytes, "
                              f"from {cpu.reg_read(UC_ARM_REG_LR):#x}")
@@ -350,6 +355,17 @@ class Player:
         for function in (LIST_RESET, LIST_LEVELS, LIST_FILL):
             self.call(function)
         self.post(0x162)
+
+    def keep_library(self, songs, favorites):
+        """Songs are (folder, number, title). Favourites are positions in that list."""
+        self.library = b"".join(
+            (struct.pack("<2I", folder, number).ljust(0x400, b"\0")
+             + title.encode("utf-16-le")).ljust(0x800, b"\0") for folder, number, title in songs
+        ) + bytes(0x800)
+        self.writer("I")(0x0302329C, 0)
+        self.writer("H")(0x030232CC, len(songs))
+        for row, song in enumerate(favorites):
+            self.cpu.mem_write(0x03078824 + 8 * row, struct.pack("<2I", *songs[song][:2]))
 
     def _entry_name(self, target, number, _):
         names = self.entries(self.read(LIST_LEVEL, "H"))

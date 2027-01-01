@@ -10,7 +10,8 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 import artwork  # noqa: E402
 import build  # noqa: E402
-from emulator import LOCKED, SELECT, WHEEL_DOWN, WHEEL_UP, Player  # noqa: E402
+from emulator import (LOCKED, SELECT, UC_ARM_REG_R1, UC_ARM_REG_R2, UC_ARM_REG_R3,  # noqa: E402
+                      WHEEL_DOWN, WHEEL_UP, Player)
 
 STOCK = ROOT / "stock" / "DP3_V137.img"
 BACK, LIST_POPUP, ALL_ROWS = 0x40000040, 0x030247DC, 0x163
@@ -27,6 +28,7 @@ class ListTests(unittest.TestCase):
     def open(self, kind=3, entries=TOMES):
         player = Player(self.data)
         player.open_list(kind, entries.__getitem__)
+        player.keep_library([(1, 1, "One"), (1, 2, "Two")], [])
         player.run_list(20)
         return player
 
@@ -92,6 +94,52 @@ class ListTests(unittest.TestCase):
             white = np.flatnonzero((heading.min(-1) > 180).any(0))
             self.assertLess(white.max() + 3, green.min(), count)
             self.assertLess(green.max(), 232)
+
+    def test_place_is_never_cut(self):
+        for number, count in ((45, 67), (1, 9), (10, 10), (99, 100), (100, 1000), (1500, 1500)):
+            player = self.open(1, {0: ["Song"] * count})
+            player.writer("H")(0x03024F84, number - 1)
+            player.post(ALL_ROWS)
+            player.run_list()
+            shown = (abs(self.pixels(player)[23:39] - artwork.GEM).max(-1) < 9).any(0)
+            gaps = np.diff(np.flatnonzero(shown)) > 1
+            wide = Player(self.data)  # the same text in a box with room to spare
+            wide.play("x", file="a.mp3")
+            text = f"{number}/{count}"
+            wide.write_text(0x031E2000, text)
+            wide.writer("H")(0x0302385C, int(build.accent()))
+            wide.cpu.mem_write(0x031E3000, np.array([10, 23, 229, 38], "<i2").tobytes())
+            wide.cpu.reg_write(UC_ARM_REG_R1, 0x031E3000)
+            wide.cpu.reg_write(UC_ARM_REG_R2, 0x031E2000)
+            wide.cpu.reg_write(UC_ARM_REG_R3, 1)
+            wide.call(0x0306316E, 1)
+            wide.call(0x0306314A, 2)
+            wide.cpu.reg_write(UC_ARM_REG_R1, 0x031E3000)
+            wide.cpu.reg_write(UC_ARM_REG_R2, 0x031E2000)
+            wide.cpu.reg_write(UC_ARM_REG_R3, 1)
+            wide.call(0x03062CEE, 0x031E3000)
+            full = (self.pixels(wide)[23:39].max(-1) > 60).any(0)
+            self.assertTrue(np.array_equal(shown, full), text)
+            self.assertTrue(gaps.any())
+
+    def test_treasures_show_titles_from_the_library(self):
+        songs = [(7, number, f"Title {number}") for number in range(20)] + [(9, 3, "")]
+        player = Player(self.data)
+        player.open_list(7, {0: [f"{number:02} file" for number in range(10)]}.__getitem__)
+        player.keep_library(songs, [4, 19, 20, *range(5, 12)])
+        player.run_list()
+
+        def names():
+            node, found = player.read(0x03024F94), []
+            for _ in range(7):
+                found.append(player.read_text(node + 12))
+                node = player.read(node + 4)
+            return found
+
+        self.assertEqual(names()[:4], ["Title 4", "Title 19", "02 file", "Title 5"])
+        self.press(player, WHEEL_DOWN, 9)
+        self.assertEqual(names()[-1], "Title 11")
+        self.assert_same_after_redraw(player)
 
     def test_every_kind_of_list_opens(self):
         for kind in (1, 2, 3, 4, 7):

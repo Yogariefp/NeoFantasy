@@ -48,6 +48,7 @@ void draw_string(int left, int top, const uint16_t *);
 void draw_menu_text(int left, int top, int width, int height, unsigned align, unsigned text);
 int is_open(uint32_t windows, uint32_t window);
 int is_favorite(void);
+int read_flash(unsigned device, uint32_t place, unsigned length, void *to);
 void copy_memory(void *to, const void *from, unsigned length);
 void copy_menu_text(unsigned text, uint16_t *to, unsigned length);
 /* Text that is too long for its box. Its ground is THEME_ACCENT. Points are y << 16 | x. */
