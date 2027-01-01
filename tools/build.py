@@ -20,7 +20,7 @@ from settings import add_bluetooth, add_settings
 
 SLOT_BYTES, SLOT_TEXT = 258, 58
 KEY = 0xF800  # shown as transparent
-VERSION = 216
+VERSION = 217
 BUILD_DATE = (0x2027, 0x0101)
 SHARED_PARTS = (0, 5, 11, *range(38, 40), 125, 126)
 DARK_PARTS = tuple(range(129, 293))
@@ -40,6 +40,20 @@ ACCENT_CODE = {0x3EC9C: 0xF220}
 # (module, address, official code, new code)
 DARK_ONLY = ((1, 0x0307E214, "94f8d802", "002000bf"),  # movs r0, #0; nop
              (32, 0x0307E868, "84f8d852", "aff30080"))  # nop.w
+# The official library reads the title tag, then stores the file name as the title instead.
+# The new code stores the file name only if there is no title. Albums are still sorted by file name.
+LIBRARY_TITLES = (
+    # Clear the tags before asking whether the file opened, not after. Otherwise a file that
+    # can't be opened would get whatever was in memory as its title.
+    (38, 0x0307EE54, "0098401c1cd00df114094ff4ab614846d5f7ffff",
+     "0df114094ff4ab614846d6f702f80098401c15d0"),
+    # This loop prepared sort keys that are always replaced later, so its place is free:
+    #   if (title[0] <= ' ') copy_memory(title, file_name, 256);
+    #   title[127] = 0;
+    (38, 0x0307EEE8, "0020302233f81010002907bf04eb4001a1f8082504eb400cacf80815401c0428f0d3",
+     "b4f80001202806d84ff48072214604f58070d5f79bff0020a4f8fe0105ab302200bf"),
+    # No longer copy the file name over the title: nop.w three times, then nop.
+    (38, 0x0307EF52, "4ff48072214604f58070d5f76aff", "aff30080aff30080aff3008000bf"))
 
 
 def movw(register, value):
@@ -146,7 +160,7 @@ def build(stock_path):
     rename_menus(image)
     paint(image)
     set_accent(image)
-    change_code(image, DARK_ONLY)
+    change_code(image, DARK_ONLY + LIBRARY_TITLES)
     add_home(image)
     add_lock(image)
     add_now(image)

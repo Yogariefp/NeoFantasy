@@ -57,7 +57,7 @@ class BuildTests(unittest.TestCase):
             for entry in names:
                 end = block + (entry + 1) * build.SLOT_BYTES
                 allowed[end - build.SLOT_BYTES + build.SLOT_TEXT:end] = True
-        for module, address, _, new in build.DARK_ONLY:
+        for module, address, _, new in build.DARK_ONLY + build.LIBRARY_TITLES:
             offset, start, _ = self.stock.module(module)
             first = offset + address - start
             allowed[first:first + len(new) // 2] = True

@@ -140,15 +140,17 @@ static void find_titles(uint8_t *first_node, unsigned first, unsigned rows)
         node = first_node;
         for (unsigned row = 0; row < rows; row++, node = *(uint8_t **)(node + 4)) {
             const volatile File *favorite = &FAVORITE_FILES[first + row];
-            uint16_t title[TITLE_BYTES / 2 + 1];
+            uint16_t title[TITLE_BYTES / 2 + 2];
             if (!(wanted >> row & 1) || favorite->folder != file.folder ||
                 favorite->number != file.number)
                 continue;
             wanted &= ~(1u << row);
             read_flash(USER_DATA, record + RECORD_TITLE, TITLE_BYTES, title);
-            title[TITLE_BYTES / 2] = 0;
-            if (title[0] && title[0] != 0xFFFF)
-                copy_memory(node + 12, title, sizeof title);
+            title[TITLE_BYTES / 2] = title[TITLE_BYTES / 2 + 1] = 0;
+            if (title[0] && title[0] != 0xFFFF) {
+                remove_extension(title, MUSIC_EXTENSIONS); /* a song without a title has its file name here */
+                copy_memory(node + 12, title, TITLE_BYTES + 2);
+            }
         }
     }
 }

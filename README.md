@@ -11,14 +11,14 @@ NeoFantasy changes how the player looks and speaks, and adds its own home and lo
 - **Settings at a glance:** every menu has icons and shows its present value, so the equalizer, gain or sleep timer can be read without opening it. The pages for balance, date, time, wallpaper and version, and the list of Bluetooth devices, share the same look.
 - **Messages on rune tablets:** questions, short messages and the low battery warning.
 - **Song covers on home:** the cover of the song that is playing takes the place of the lute. The lute stays for songs without a cover. The official decoder reads ordinary JPEG covers, but not PNG or progressive JPEG.
-- **Titles from the tags:** Now Playing shows the song's title instead of its file name. Treasures (favourites) look up their titles in the library, when it holds up to 1500 songs. Files without a title still show their name.
+- **Titles from the tags:** Now Playing and every song list in the library show the song's title instead of its file name. The official library reads the title but then stores the file name over it; NeoFantasy keeps the title. Songs in an album stay in the order of their files. Treasures (favourites) look up their titles in the library, when it holds up to 1500 songs. Files without a title still show their name. Folders show file names.
 - **One dark emerald theme:** the same green runs through the menus, the wallpapers and the artwork. The light theme is switched off.
 - **Three lock screen wallpapers:** a castle at night, falling runes and a dragon under the aurora, with new clock digits.
 - **A charging potion:** the flask fills up as the battery charges.
 - **Rune animations and artwork:** a rune circle at start-up, runes while loading, a crescent moon at power-off, and a lute cover for music without artwork.
 - **Fantasy names in English and Indonesian:** artists are Bards or Pujangga, albums are Tomes or Kitab, and playlists are Scrolls or Gulungan.
 
-> **Status:** version 210 (new home screen) was installed on one player by copying the file to its internal storage, and works. Version 211 (unlocking runes and titles from the tags) also runs on it. Version 213 added song covers on home and slower timing. Version 214 adds the new Now Playing and lists, and its lists were seen on that player. Version 215 fixes a cut number in the lists and adds titles to Treasures. Version 216 adds the new settings, Bluetooth list and messages. Both pass their tests in an emulator but **have not run on a player yet**. Not every feature has been checked one by one. Installing modified firmware can leave a player unable to start. This is an independent project, not a Fosi Audio release.
+> **Status:** version 210 (new home screen) was installed on one player by copying the file to its internal storage, and works. Version 211 (unlocking runes and titles from the tags) also runs on it. Version 213 added song covers on home and slower timing. Version 214 adds the new Now Playing and lists, and its lists were seen on that player. Version 215 fixes a cut number in the lists and adds titles to Treasures. Version 216 adds the new settings, Bluetooth list and messages. Version 217 puts real titles in the library. All three pass their tests in an emulator but **have not run on a player yet**. Not every feature has been checked one by one. Installing modified firmware can leave a player unable to start. This is an independent project, not a Fosi Audio release.
 
 ## Screenshots
 
@@ -81,7 +81,7 @@ python -m venv .venv
 .venv\Scripts\python tests/test_settings.py
 ```
 
-This writes `release/DP3_V216.IMG` and its checksum, `release/SHA256SUMS.txt`. The number is the NeoFantasy version.
+This writes `release/DP3_V217.IMG` and its checksum, `release/SHA256SUMS.txt`. The number is the NeoFantasy version.
 
 To install the result, see [INSTALL.md](INSTALL.md).
 
@@ -114,8 +114,9 @@ NeoFantasy's own source code is in [`firmware/`](firmware) (C, runs on the playe
 | `tools/screenshots.py` | Saves the pictures shown above |
 | `tests/test_build.py` | Checks the finished image |
 | `tests/test_home.py`, `tests/test_lock.py`, `tests/test_cover.py`, `tests/test_now.py`, `tests/test_list.py`, `tests/test_settings.py` | Check the new screens and the song covers in the emulator |
+| `tests/test_library.py` | Lets the official library scanner read songs and checks the titles it stores |
 
-Official code is changed in these places: the accent colour (one constant), the theme choice (two instructions), one jump to the new home screen and the function called when it closes, one jump in each of the three list modules and the Bluetooth module, the wheel check that ends the lock (one instruction), and the drawing functions of the lock screen, Now Playing and the settings, which are replaced.
+Official code is changed in these places: the accent colour (one constant), the theme choice (two instructions), the titles the library stores (three short places), one jump to the new home screen and the function called when it closes, one jump in each of the three list modules and the Bluetooth module, the wheel check that ends the lock (one instruction), and the drawing functions of the lock screen, Now Playing and the settings, which are replaced.
 
 ## Credits
 

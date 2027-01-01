@@ -123,10 +123,10 @@ class ListTests(unittest.TestCase):
             self.assertTrue(gaps.any())
 
     def test_treasures_show_titles_from_the_library(self):
-        songs = [(7, number, f"Title {number}") for number in range(20)] + [(9, 3, "")]
+        songs = [(7, number, f"Title {number}") for number in range(20)] + [(9, 3, ""), (9, 4, "03. Runes.flac")]
         player = Player(self.data)
         player.open_list(7, {0: [f"{number:02} file" for number in range(10)]}.__getitem__)
-        player.keep_library(songs, [4, 19, 20, *range(5, 12)])
+        player.keep_library(songs, [4, 19, 20, 21, *range(5, 11)])
         player.run_list()
 
         def names():
@@ -136,9 +136,9 @@ class ListTests(unittest.TestCase):
                 node = player.read(node + 4)
             return found
 
-        self.assertEqual(names()[:4], ["Title 4", "Title 19", "02 file", "Title 5"])
+        self.assertEqual(names()[:4], ["Title 4", "Title 19", "02 file", "03. Runes"])
         self.press(player, WHEEL_DOWN, 9)
-        self.assertEqual(names()[-1], "Title 11")
+        self.assertEqual(names()[-1], "Title 10")
         self.assert_same_after_redraw(player)
 
     def test_every_kind_of_list_opens(self):

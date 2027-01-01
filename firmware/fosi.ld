@@ -34,6 +34,7 @@ lower_speed = 0x0306712D;
 read_flash = 0x03067511;
 is_favorite = 0x030640BD;
 copy_memory = 0x03054E35;
+remove_extension = 0x0305AA71;
 copy_menu_text = 0x030630C3;
 start_scroll = 0x0306302B;
 step_scroll = 0x03062F55;

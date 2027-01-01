@@ -14,7 +14,8 @@ import numpy as np
 from PIL import Image
 from unicorn import UC_ARCH_ARM, UC_HOOK_BLOCK, UC_HOOK_CODE, UC_MODE_MCLASS, UC_MODE_THUMB, Uc
 from unicorn.arm_const import (UC_ARM_REG_LR, UC_ARM_REG_PC, UC_ARM_REG_R0, UC_ARM_REG_R1,
-                               UC_ARM_REG_R2, UC_ARM_REG_R3, UC_ARM_REG_SP)
+                               UC_ARM_REG_R2, UC_ARM_REG_R3, UC_ARM_REG_R4, UC_ARM_REG_R7,
+                               UC_ARM_REG_R8, UC_ARM_REG_SP)
 
 from dapimage import DapImage, to_rgb
 
@@ -50,6 +51,8 @@ SETTINGS_WINDOW, PAGE_WINDOW, MESSAGE_WINDOW = 0x030247C4, 0x030247E0, 0x0300565
 SET_BRIGHTNESS, READ_CLOCK, WRITE_CLOCK = 0x03064964, 0x0306153A, 0x030614D4
 SAVE_SETTINGS, LANGUAGE_COUNT = 0x0306CA10, 21
 BLUETOOTH_MODULE, BLUETOOTH_PAINT, DEVICES = 81, 0x0307D8AA, 0x030247F0
+LIBRARY_MODULE, READ_TAGS, TAGS_STORED, READ_FILE_NAME = 38, 0x0307EE54, 0x0307EF9A, 0x0305B004
+LIBRARY_SONG, LIBRARY_RECORDS, OPEN_FILE_TABLE = 0x03025E38, 0x03026394, 0x0307AB68
 
 
 class Player:
@@ -344,6 +347,40 @@ class Player:
 
     def run_menu(self, milliseconds=10):
         self._run(MENU_PAINT, milliseconds)
+
+    def add_to_library(self, name, song):
+        """Let the official library scanner read a file, or None if it does not open.
+
+        Returns the 2048 bytes it would store in flash.
+        """
+        self.load(LIBRARY_MODULE)
+        self.song, self.position, self.open_files = song, 0, song is not None
+        stack = STACK_TOP - 0x700
+        self.cpu.mem_write(stack, b"\x41\0" * 0x380)  # what earlier code left there
+        word = self.writer("I")
+        word(stack, 1 if song is not None else 0xFFFFFFFF)
+        word(stack + 0x56C, 3)  # the folder
+        word(stack + 0x570, 5)  # the number in it
+        self.cpu.mem_write(stack + 0x5C0, name.rsplit(".")[-1][:3].upper().encode() + b"\0")
+        self.cpu.mem_write(LIBRARY_SONG, bytes(0x560))
+        self.cpu.mem_write(LIBRARY_RECORDS, bytes(0x1000))
+        self.writer("B")(0x0307A024, 0)
+        self.writer("B")(OPEN_FILE_TABLE + 638, 1)
+        word(OPEN_FILE_TABLE + 638 + 0x10, len(song or b""))
+
+        def give_name(*_):
+            self.cpu.mem_write(self.cpu.reg_read(UC_ARM_REG_R3),
+                               name.encode("utf-16-le").ljust(0x100, b"\0"))
+            return 0
+
+        self.replace(READ_FILE_NAME, give_name)
+        for register, value in ((UC_ARM_REG_SP, stack), (UC_ARM_REG_R4, LIBRARY_SONG),
+                                (UC_ARM_REG_R7, 0), (UC_ARM_REG_R8, 0)):
+            self.cpu.reg_write(register, value)
+        self.cpu.emu_start(READ_TAGS | 1, TAGS_STORED, count=5_000_000)
+        if self.cpu.reg_read(UC_ARM_REG_PC) != TAGS_STORED:
+            raise RuntimeError(f"stopped at {self.cpu.reg_read(UC_ARM_REG_PC):#x}")
+        return bytes(self.cpu.mem_read(LIBRARY_RECORDS, 0x800))
 
     def open_list(self, kind, entries, heading=None):
         """Open a library list. entries(level) gives the names at that level."""

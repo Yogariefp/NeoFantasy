@@ -50,6 +50,8 @@ int is_open(uint32_t windows, uint32_t window);
 int is_favorite(void);
 int read_flash(unsigned device, uint32_t place, unsigned length, void *to);
 void copy_memory(void *to, const void *from, unsigned length);
+void remove_extension(uint16_t *name, const char *extensions); /* the name needs 129 places */
+#define MUSIC_EXTENSIONS ((const char *)0x030056E9)
 void copy_menu_text(unsigned text, uint16_t *to, unsigned length);
 void draw_screen(unsigned picture); /* at the place that the picture itself names */
 /* Text that is too long for its box. Its ground is THEME_ACCENT. Points are y << 16 | x. */
