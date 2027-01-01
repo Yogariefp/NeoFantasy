@@ -1,4 +1,4 @@
-/* NeoFantasy Now Playing: the cover between two dim walls of runes, the song's names and format,
+/* NeoFantasy Now Playing: the cover among old inscriptions on stone, the song's names and format,
  * a bar of blocks, and the official controls.
  *
  * The official main loop calls paint_now() again and again. Messages say what has changed. Buttons,
@@ -260,7 +260,7 @@ MORE static void draw_lyrics(void)
         lines = 4;
     int top = 92 - 8 * lines;
     Box now = {8, top, 231, top + 16 * lines - 1};
-    fill(0, RUNE_TOP, 239, TITLE_TOP - 1, THEME_BACK);
+    fill(0, ART_TOP, 239, TITLE_TOP - 1, THEME_BACK);
     draw_line(36, LYRIC_BEFORE, THEME_ACCENT);
     TEXT_COLOR = 0xFFFF;
     draw_text(&now, &now, LYRIC_NOW, 2);
@@ -330,7 +330,7 @@ MORE static void draw_view(void)
 {
     if (VIEW == COVER_VIEW)
         return;
-    fill(0, RUNE_TOP, 239, VIEW == INFO_VIEW ? INFO_TITLE_TOP - 1 : TITLE_TOP - 1, THEME_BACK);
+    fill(0, ART_TOP, 239, VIEW == INFO_VIEW ? INFO_TITLE_TOP - 1 : TITLE_TOP - 1, THEME_BACK);
     HAS_LYRICS = 0;
     if (VIEW == INFO_VIEW) {
         draw_song_info();
@@ -362,7 +362,7 @@ void paint_now(void)
             draw_picture(BACKGROUND, 0, 0);
         else
             fill(0, 0, 239, 319, THEME_BACK);
-        fill(0, RUNE_TOP - 3, 239, RUNE_TOP - 3, THEME_ACCENT);
+        fill(0, ART_TOP - 3, 239, ART_TOP - 3, THEME_ACCENT);
         PLAY_WANTED = PLAY_STATE == 3 ? 0 : 3;
         post_message(SONG_CHANGED);
     }

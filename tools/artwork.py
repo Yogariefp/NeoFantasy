@@ -252,26 +252,87 @@ def cover(size):
     return image
 
 
-def now_playing(columns, rows, place, size):
-    """Now Playing without a song's cover, with runes as on home, but dimmer."""
+SCRIPT = (  # letters of an invented script, 4 x 5, in the manner of old Javanese inscriptions
+    "###. #..# #.## #... .##.", ".##. #..# ..## .#.. ####", "#.#. #.#. #.## #..# .##.",
+    "#### ...# .### .#.. .###", ".#.. #.#. #.#. #.## .#.#", "##.# .#.# .#.# .#.# ..#.",
+    "..## .#.. ###. #.#. #.##", "#..# #..# .### ...# ###.", ".### #... ###. #.#. .#.#",
+)
+
+
+def inscription(image, outline, seed, light=1.0):
+    """A standing stone with lines of carved script. The outline goes around it."""
+    dice = random.Random(seed)
+    big = Image.new("L", (WIDTH * 4, HEIGHT * 4))
+    ImageDraw.Draw(big).polygon([(x * 4, y * 4) for x, y in outline], 255)
+    shape = np.asarray(big.resize((WIDTH, HEIGHT), Image.BOX)) / 255
+    left, right = min(x for x, _ in outline), max(x for x, _ in outline)
+    top, bottom = min(y for _, y in outline), max(y for _, y in outline)
+    solid = shape > 0.5
+    padded = np.pad(solid, 4)
+
+    def moved(x, y):
+        return padded[4 - y:4 - y + HEIGHT, 4 - x:4 - x + WIDTH]
+
+    inside = moved(3, 0) & moved(-3, 0) & moved(0, 4) & moved(0, -4)
+    grain = np.random.default_rng(seed).normal(0, 1, (HEIGHT, WIDTH))
+    grain = (grain + np.roll(grain, 1, 1) + np.roll(grain, 1, 0)) / 3
+    rows, columns = np.mgrid[:HEIGHT, :WIDTH]
+    shade = 1 - 0.45 * (rows - top) / (bottom - top) - 0.25 * (columns - left) / (right - left)
+    stone = np.array(mix((34, 42, 40), GEM, 0.1)) * (shade + 0.1 * grain)[..., None] * light
+    stone[solid & ~(moved(1, 0) & moved(0, 1))] = np.array(mix((84, 98, 92), GEM, 0.15)) * light
+    stone[solid & ~(moved(-1, 0) & moved(0, -1))] = np.array((8, 13, 12)) * light
+    carved = np.zeros((HEIGHT, WIDTH), bool)
+    for y in range(round(top) + 6, round(bottom) - 6, 7):
+        for x in range(round(left) + 4, round(right) - 5, 5):
+            if dice.random() < 0.12:  # worn away
+                continue
+            for row, dots in enumerate(dice.choice(SCRIPT).split()):
+                for column, dot in enumerate(dots):
+                    carved[y + row, x + column] |= dot == "#"
+    worn = np.clip(0.85 + 0.25 * grain, 0.5, 1)[..., None]
+    ink = np.array(mix((96, 112, 104), GEM, 0.45)) * worn * light
+    stone = np.where((carved & inside)[..., None], ink, stone)
+    below = np.array(image, float)
+    for x, y in ((-3, 0), (3, 0), (0, -3), (-2, -2), (2, -2), (-1, 0), (1, 0), (0, -1)):
+        below[moved(x, y)] *= 0.72  # its shadow on the stones behind
+    mixed = below + (stone - below) * shape[..., None]
+    image.paste(Image.fromarray(np.clip(mixed, 0, 255).astype(np.uint8)))
+
+
+def crack(draw, *points):
+    draw.line(points, (4, 8, 7))
+    draw.line([(x + 1, y) for x, y in points], (62, 76, 70))
+
+
+def now_playing(place, size):
+    """Now Playing without a song's cover: the cover in a stone frame among old inscriptions."""
     image = Image.new("RGB", (WIDTH, HEIGHT), "black")
+    ground = 156
+    # Behind: two tall stones. In front: a pointed one, a broken one and two boulders.
+    inscription(image, [(3, ground), (4, 42), (7, 36), (13, 32), (20, 32), (26, 36), (29, 42),
+                        (30, ground)], 3, 0.55)
+    inscription(image, [(210, ground), (211, 40), (215, 35), (221, 37), (225, 33), (231, 38),
+                        (236, 36), (237, ground)], 4, 0.55)
+    inscription(image, [(22, ground), (20, 76), (26, 74), (31, 71), (36, 63), (41, 71), (46, 74),
+                        (52, 76), (50, ground)], 5)
+    inscription(image, [(189, ground), (187, 66), (192, 58), (199, 61), (204, 54), (211, 63),
+                        (217, 72), (216, ground)], 6)
+    inscription(image, [(1, ground), (1, 134), (5, 125), (13, 121), (22, 123), (28, 131),
+                        (30, ground)], 7, 0.9)
+    inscription(image, [(207, ground), (209, 130), (215, 120), (225, 117), (234, 122), (238, 132),
+                        (238, ground)], 9, 0.9)
     draw = ImageDraw.Draw(image)
-    dice = random.Random(8)
-    for left in columns:
-        head = dice.randrange(len(rows))  # the brightest rune, with a fading trail above it
-        for row, top in enumerate(rows):
-            strength = max(0.5 - 0.06 * ((head - row) % len(rows)), 0.14)
-            draw_rune(draw, dice.randrange(len(RUNES)), left, top, 2,
-                      mix((0, 0, 0), GEM, strength))
+    crack(draw, (45, 76), (42, 84), (44, 90), (39, 99))
+    crack(draw, (190, 92), (196, 97), (195, 104), (201, 110))
+    crack(draw, (12, 34), (15, 43), (12, 50))
+    dice = random.Random(2)
+    for side in (range(0, 55), range(185, WIDTH)):
+        for x in side:
+            draw.line((x, ground - dice.choice((0, 0, 1, 1, 2, 4)), x, ground + 1),
+                      mix((0, 0, 0), GEM, dice.uniform(0.12, 0.34)))
     x, y = place
+    draw.rectangle((x - 1, y - 1, x + size, y + size), None, mix((70, 84, 78), GEM, 0.2))
     image.paste(cover(size), place)
-    for right in (0, 1):
-        for bottom in (0, 1):
-            corner_x = x + size + 1 if right else x - 2
-            corner_y = y + size + 1 if bottom else y - 2
-            in_x, in_y = (-12 if right else 12), (-12 if bottom else 12)
-            draw.line((corner_x + in_x, corner_y, corner_x, corner_y, corner_x, corner_y + in_y),
-                      LIGHT)
     return image
 
 

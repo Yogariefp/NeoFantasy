@@ -54,8 +54,8 @@ class NowTests(unittest.TestCase):
             player = self.open(length=200_000, position=int(200_000 * share))
             self.assertLess(abs(self.filled(player) - 216 * share), 5, share)
 
-    def test_runes_are_there_at_once_and_dimmer_than_on_home(self):
-        walls = slice(now.RUNE_TOP, 156), slice(0, 54)  # not the corners of the frame
+    def test_inscriptions_are_there_at_once_and_dimmer_than_the_runes_on_home(self):
+        walls = slice(now.ART_TOP, 156), slice(0, 54)  # not the corners of the frame
         player = Player(self.data)
         player.play("Title", artist="Artist")
         player.open_now(length=200_000, position=0)

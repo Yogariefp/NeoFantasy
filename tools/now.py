@@ -13,14 +13,11 @@ PLACES = ((0x0307E234, 0x0307E3F0), (0x0307E72C, 0x0307E7C0), (0x0307E8A4, 0x030
           (0x0307EF4E, 0x0307F1E0), (0x0307F1E8, 0x0307FB3A))
 BACKGROUND, TIME_DIGITS = 138, 221
 COVER_LEFT, COVER_TOP = 58, 31
-RUNE_TOP, RUNE_HEIGHT, RUNE_ROWS = 30, 14, 9
-RUNE_COLUMNS = (4, 23, 42, 189, 208, 227)
+ART_TOP = 30
 
 
 def picture():
-    rows = [RUNE_TOP + RUNE_HEIGHT * row for row in range(RUNE_ROWS)]
-    return to_565(artwork.as_array(artwork.now_playing(RUNE_COLUMNS, rows,
-                                                       (COVER_LEFT, COVER_TOP), COVER_SIZE)))
+    return to_565(artwork.as_array(artwork.now_playing((COVER_LEFT, COVER_TOP), COVER_SIZE)))
 
 
 def add_now(image):
@@ -28,7 +25,7 @@ def add_now(image):
 #include <stdint.h>
 enum {{ BACKGROUND = {BACKGROUND}, TIME_DIGITS = {TIME_DIGITS},
        COVER_LEFT = {COVER_LEFT}, COVER_TOP = {COVER_TOP}, COVER_SIZE = {COVER_SIZE},
-       RUNE_TOP = {RUNE_TOP},
+       ART_TOP = {ART_TOP},
        DIM_COLOR = {int(to_565(np.array(artwork.DEEP)))} }};
 """
     parts, entry = compile_c("now", "paint_now", header)
