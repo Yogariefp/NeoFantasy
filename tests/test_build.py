@@ -79,7 +79,7 @@ class BuildTests(unittest.TestCase):
         offset, start, _ = self.stock.module(now.NOW_MODULE)
         for first, end in now.PLACES:
             allowed[offset + first - start:offset + end - start] = True
-        for index in (home.COVER, now.LIT_RUNES, *range(lock.RING_PART, lock.SEAL + 1)):
+        for index in (home.COVER, *range(lock.RING_PART, lock.SEAL + 1)):
             entry = self.image.picture_offset + 32 + 16 * index
             allowed[entry:entry + 16] = True
         offset, start, _ = self.stock.module(0)

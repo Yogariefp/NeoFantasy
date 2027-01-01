@@ -1,5 +1,5 @@
-/* NeoFantasy Now Playing: the cover between two walls of runes that light up as the song goes on,
- * the song's names and format, a bar of blocks, and the official controls.
+/* NeoFantasy Now Playing: the cover between two dim walls of runes, the song's names and format,
+ * a bar of blocks, and the official controls.
  *
  * The official main loop calls paint_now() again and again. Messages say what has changed. Buttons,
  * seeking, lyrics files and the page with file details are still official code. */
@@ -19,7 +19,8 @@ enum { COVER_VIEW, LYRICS_VIEW, INFO_VIEW };
 enum { TITLE_TOP = 160, INFO_TITLE_TOP = 182, LINE_STEP = 19, FORMAT_TOP = 218,
        BAR_LEFT = 12, BAR_TOP = 238, BAR_BOTTOM = 245, BLOCK_STEP = 9, BLOCKS = 24,
        BAR_WIDTH = BLOCKS * BLOCK_STEP, TIME_TOP = 253, COUNT_TOP = 249, CONTROLS_TOP = 275,
-       CONTROL_STEP = 50, LINE_LENGTH = 128, COVER_LINES = 8, MODE_LEFT = 76, MODE_TOP = 5 };
+       CONTROL_STEP = 50, LINE_LENGTH = 128, COVER_LINES = 36,
+       COVER_TICKS = 15, MODE_LEFT = 76, MODE_TOP = 5 };
 enum { OPENED = 0x39, SONG_CHANGED = 0x3A, SHOW_COVER = 0x3B, LYRICS_WAIT = 0x3C, SHOW_TIME = 0x40,
        SHOW_LENGTH = 0x41, SHOW_CONTROLS = 0x43, SHOW_COUNT = 0x49, SHOW_TITLE = 0x4A,
        SCROLL_TITLE = 0x4B, SHOW_BAR = 0x4D, SHOW_VIEW = 0x4F, SHOW_LYRICS = 0x50 };
@@ -51,13 +52,11 @@ enum { OPENED = 0x39, SONG_CHANGED = 0x3A, SHOW_COVER = 0x3B, LYRICS_WAIT = 0x3C
 #define COVER_DONE VALUE(uint32_t, 0x0304ADA8)
 #define COVER_SEEN VALUE(uint32_t, 0x0304ADAC)
 #define COVER_FILE VALUE(int, 0x0304ADB0)
-#define RUNES_LIT VALUE(uint32_t, 0x03024904) /* in memory of the official bar */
 
 typedef struct { uint32_t length, position, rate, bits_a_second; } Song;
 #define SONG (*(volatile Song **)0x0304AD78)
 #define SONG_BITS (((volatile uint32_t *)SONG)[39])
 
-static const uint8_t column_left[RUNE_COLUMNS] = {4, 23, 42, 189, 208, 227};
 static const uint8_t follow_up[] = {SHOW_CONTROLS, SHOW_BAR, SHOW_TIME, SHOW_LENGTH, SHOW_COUNT,
                                     SHOW_TITLE, SHOW_VIEW, SHOW_COVER};
 static const char codecs[10][5] = {"MP3", "WMA", "AAC", "WAV", "OGG", "APE", "FLAC", "ALAC",
@@ -198,21 +197,6 @@ static unsigned played(unsigned parts)
     return share < parts ? share : parts;
 }
 
-static void light_runes(void)
-{
-    unsigned wanted = played(RUNE_COLUMNS * RUNE_ROWS + 1);
-    if (wanted > RUNE_COLUMNS * RUNE_ROWS)
-        wanted = RUNE_COLUMNS * RUNE_ROWS;
-    while (RUNES_LIT != wanted) {
-        int more = RUNES_LIT < wanted;
-        unsigned rune = more ? RUNES_LIT : RUNES_LIT - 1;
-        unsigned row = RUNE_ROWS - 1 - rune / RUNE_COLUMNS;
-        draw_part(more ? LIT_RUNES : BACKGROUND, 0, column_left[rune % RUNE_COLUMNS], RUNE_WIDTH,
-                  0, RUNE_TOP + row * RUNE_HEIGHT, RUNE_HEIGHT);
-        RUNES_LIT = more ? RUNES_LIT + 1 : RUNES_LIT - 1;
-    }
-}
-
 static void draw_bar(void)
 {
     if (CONTROL == 0 && SEEKING == 6)
@@ -231,8 +215,6 @@ static void draw_bar(void)
     int reach = CONTROL == 0 ? 2 : 0; /* a taller mark while the wheel moves it */
     fill(BAR_LEFT + done, BAR_TOP - reach, BAR_LEFT + done + 1 + reach / 2, BAR_BOTTOM + reach,
          0xFFFF);
-    if (VIEW == COVER_VIEW)
-        light_runes();
 }
 
 static void control(unsigned picture, int left)
@@ -330,12 +312,14 @@ REST static void open_cover(void)
     draw_part(BACKGROUND, 0, COVER_LEFT, COVER_SIZE, 0, COVER_TOP, COVER_SIZE);
 }
 
-/* A few lines at a time, so that music and buttons keep running. */
+/* A third of the cover at a time, or 150 ms of it. Each time the whole screen is sent again, so
+ * smaller parts would take much longer. Music does not wait for this: the official code reads
+ * most covers without any pause. */
 static void read_cover(void)
 {
     uint32_t start = TICKS;
     unsigned lines = 0;
-    while (HAS_COVER && !COVER_DONE && lines++ < COVER_LINES && TICKS == start)
+    while (HAS_COVER && !COVER_DONE && lines++ < COVER_LINES && TICKS - start < COVER_TICKS)
         if (!draw_cover_line()) {
             close_cover();
             COVER_DONE = COVER_SEEN = 1;
@@ -379,7 +363,6 @@ void paint_now(void)
         else
             fill(0, 0, 239, 319, THEME_BACK);
         fill(0, RUNE_TOP - 3, 239, RUNE_TOP - 3, THEME_ACCENT);
-        RUNES_LIT = 0;
         PLAY_WANTED = PLAY_STATE == 3 ? 0 : 3;
         post_message(SONG_CHANGED);
     }

@@ -12,7 +12,7 @@ enum {
     QUOTE_TOP = 157, QUOTE_TEXT_TOP = 160, QUOTE_LEFT = 8, QUOTE_LIMIT = 222,
     MENU_TOP = 180, FIRST_ROW = 183, ROW_HEIGHT = 27, VISIBLE_ROWS = 5,
     /* in ticks of 10 ms */ RAIN_TICKS = 13, LETTER_TICKS = 5, BLINK_TICKS = 45, SHOW_TICKS = 600,
-    COVER_WAIT_TICKS = 20, COVER_LINES = 8, LINE_CAPACITY = 48, QUOTES_PER_MOOD = 8, NOTHING = 0xFF,
+    COVER_WAIT_TICKS = 20, COVER_LINES = 25, COVER_TICKS = 5, LINE_CAPACITY = 48, QUOTES_PER_MOOD = 8, NOTHING = 0xFF,
 };
 enum { IDLE, PLAYING, PAUSED };
 enum { COVER_SHOWN, COVER_WAITS, COVER_READS };
@@ -287,7 +287,7 @@ static void step_cover(uint32_t now)
                 stop_cover();
                 break;
             }
-        } while (++lines < COVER_LINES && TICKS == start);
+        } while (++lines < COVER_LINES && TICKS - start < COVER_TICKS);
     }
 }
 

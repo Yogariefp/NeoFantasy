@@ -252,15 +252,17 @@ def cover(size):
     return image
 
 
-def now_playing(lit, columns, rows, place, size):
-    """Now Playing without a song's cover, with its runes asleep or lit."""
+def now_playing(columns, rows, place, size):
+    """Now Playing without a song's cover, with runes as on home, but dimmer."""
     image = Image.new("RGB", (WIDTH, HEIGHT), "black")
     draw = ImageDraw.Draw(image)
     dice = random.Random(8)
     for left in columns:
-        for top in rows:
+        head = dice.randrange(len(rows))  # the brightest rune, with a fading trail above it
+        for row, top in enumerate(rows):
+            strength = max(0.5 - 0.06 * ((head - row) % len(rows)), 0.14)
             draw_rune(draw, dice.randrange(len(RUNES)), left, top, 2,
-                      mix(GEM, LIGHT, dice.choice((0, 0, 0.3, 0.8))) if lit else DEEP)
+                      mix((0, 0, 0), GEM, strength))
     x, y = place
     image.paste(cover(size), place)
     for right in (0, 1):

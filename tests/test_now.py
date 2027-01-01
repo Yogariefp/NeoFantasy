@@ -49,22 +49,34 @@ class NowTests(unittest.TestCase):
                 ("T" * 127, "a.mp3", "T" * 127), ("", "F" * 127, "F" * 127)):
             self.assertEqual(self.open(title, file=file).read_text(TITLE_LINE), expected)
 
-    def test_bar_and_runes_follow_the_song(self):
-        lit = []
+    def test_bar_follows_the_song(self):
         for share in (0, 0.25, 0.5, 1):
             player = self.open(length=200_000, position=int(200_000 * share))
             self.assertLess(abs(self.filled(player) - 216 * share), 5, share)
-            walls = self.pixels(player)[now.RUNE_TOP:156, :58]
-            lit.append(int((walls.max(-1) > 100).sum()))
-        self.assertEqual(lit, sorted(set(lit)))
 
-    def test_going_back_puts_the_runes_to_sleep(self):
-        player = self.open(length=200_000, position=150_000)
-        player.writer("I")(POSITION, 20_000)
-        player.run_now(900)
-        fresh = self.open(length=200_000, position=20_600)
-        walls = slice(now.RUNE_TOP, 156), slice(0, 58)
-        self.assertTrue(np.array_equal(self.pixels(player)[walls], self.pixels(fresh)[walls]))
+    def test_runes_are_there_at_once_and_dimmer_than_on_home(self):
+        walls = slice(now.RUNE_TOP, 156), slice(0, 54)  # not the corners of the frame
+        player = Player(self.data)
+        player.play("Title", artist="Artist")
+        player.open_now(length=200_000, position=0)
+        player.run_now(10)
+        first = self.pixels(player)[walls]
+        later = self.pixels(self.open(length=200_000, position=190_000))[walls]
+        self.assertTrue(np.array_equal(first, later))
+        self.assertGreater((first.max(-1) > 20).sum(), 200)
+        home = Player(self.data)
+        home.open_home(1)
+        home.run(300)
+        self.assertLess(first.max(), 0.7 * self.pixels(home)[walls].max())
+
+    def test_cover_is_complete_after_a_few_steps(self):
+        player = Player(self.data)
+        player.play("T", artist="A", song=mp3(jpeg((200, 40, 40), 1000)), file="a.mp3")
+        player.open_now()
+        for _ in range(5):
+            player.run_now(10)
+        self.assertLess(abs(self.pixels(player)[COVER] - (200, 40, 40)).max(), 28)
+        self.assertEqual(player.open_files, 0)
 
     def test_odd_songs_do_no_harm(self):
         for options in ({"length": 0}, {"length": 1}, {"length": 5000, "position": 900_000},
@@ -150,7 +162,7 @@ class NowTests(unittest.TestCase):
 
     def test_one_step_is_never_long(self):
         player = Player(self.data)
-        player.play("T" * 60, artist="A" * 60, song=mp3(jpeg((40, 90, 200), 900)), file="a.mp3")
+        player.play("T" * 60, artist="A" * 60, song=mp3(jpeg((40, 90, 200), 1600)), file="a.mp3")
         player.open_now(album="B" * 60)
         slowest = max(player.count(lambda: player.run_now(10)) for _ in range(60))
         self.assertLess(slowest, BOUND)
