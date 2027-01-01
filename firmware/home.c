@@ -103,6 +103,8 @@ static void draw_line(void)
         home.shown[i] = home.line[i];
     home.shown[home.typed] = 0;
     TEXT_COLOR = THEME_TEXT;
+    /* Letters drawn twice in one place would get harder edges. */
+    fill(QUOTE_LEFT, QUOTE_TEXT_TOP, 239, QUOTE_TEXT_TOP + 15, THEME_BACK);
     if (home.typed)
         draw_text(&box, &box, home.shown, 0);
     home.cursor_left = QUOTE_LEFT + 2 + (home.typed ? text_width(home.shown) : 0);

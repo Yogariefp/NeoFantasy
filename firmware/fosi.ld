@@ -5,6 +5,7 @@ post_message = 0x0306723D;
 clear_message = 0x0306727F;
 fill = 0x030632FB;
 set_window = 0x03063F11;
+plot = 0x030631F1;
 push_pixel = 0x03063E61;
 draw_picture = 0x0306354B;
 draw_masked = 0x0306397F;

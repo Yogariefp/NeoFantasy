@@ -101,7 +101,8 @@ class ListTests(unittest.TestCase):
             player.writer("H")(0x03024F84, number - 1)
             player.post(ALL_ROWS)
             player.run_list()
-            shown = (abs(self.pixels(player)[23:39] - artwork.GEM).max(-1) < 9).any(0)
+            heading = self.pixels(player)[23:39]  # the place is green, the name white
+            shown = ((heading.max(-1) > 60) & (heading[..., 0] < heading[..., 1] / 2)).any(0)
             gaps = np.diff(np.flatnonzero(shown)) > 1
             wide = Player(self.data)  # the same text in a box with room to spare
             wide.play("x", file="a.mp3")

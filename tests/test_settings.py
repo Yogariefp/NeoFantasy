@@ -104,6 +104,8 @@ class SettingsTests(unittest.TestCase):
     def test_hebrew_menus_show_the_same_letters_as_the_official_firmware(self):
         stock = DapImage.open_stock(STOCK)
         font.add_font(stock)  # the spaces and digits are narrower in our font
+        font.add_letters(stock)
+        build.change_code(stock, font.SAME_WIDTH + font.LETTER_KIND)
         official = Player(stock.data, 17)
         official.open_settings()
         ours = self.open(language=17)

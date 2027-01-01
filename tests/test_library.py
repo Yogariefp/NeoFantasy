@@ -11,13 +11,14 @@ import build  # noqa: E402
 from emulator import Player  # noqa: E402
 
 STOCK = ROOT / "stock" / "DP3_V137.img"
+LOAD_ENCODINGS, JAPANESE = 0x0305488C, 4
 NAME, TITLE, ARTIST, ALBUM, GENRE, SORT_KEY = 0x300, 0x400, 0x500, 0x600, 0x700, slice(0x14, 0x2C)
 
 
-def mp3(**tags):
+def mp3(encoding="utf-16", **tags):
     frames = b""
     for name, text in tags.items():
-        body = b"\x01\xff\xfe" + text.encode("utf-16-le")
+        body = {"utf-16": b"\1", "shift-jis": b"\0"}[encoding] + text.encode(encoding)
         frames += name.encode() + struct.pack(">I", len(body)) + b"\0\0" + body
     length = bytes(len(frames) >> shift & 127 for shift in (21, 14, 7, 0))
     return b"ID3\x03\0\0" + length + frames + b"\xff\xfb\x90\0" * 2000
@@ -44,8 +45,10 @@ class LibraryTests(unittest.TestCase):
         cls.data = build.build(STOCK)
         cls.official = STOCK.read_bytes()
 
-    def scan(self, name, song, official=False):
-        return Player(self.official if official else self.data).add_to_library(name, song)
+    def scan(self, name, song, official=False, language=2):
+        player = Player(self.official if official else self.data, language)
+        player.call(LOAD_ENCODINGS)
+        return player.add_to_library(name, song)
 
     def test_library_keeps_the_title_from_the_tags(self):
         for name, song in (
@@ -54,6 +57,15 @@ class LibraryTests(unittest.TestCase):
             record = self.scan(name, song)
             self.assertEqual([text(record, place) for place in (NAME, TITLE, ARTIST, ALBUM)],
                              [name, "Rootsong", "Brannoch", "Elder Grove"])
+
+    def test_japanese_titles(self):
+        title, artist = "夜に駆ける", "優里ﾊﾛｰ"
+        for name, song, language in (
+                ("01.mp3", mp3(TIT2=title, TPE1=artist), 2),
+                ("01.flac", flac(TITLE=title, ARTIST=artist), 2),
+                ("01.mp3", mp3("shift-jis", TIT2=title, TPE1=artist), JAPANESE)):
+            record = self.scan(name, song, language=language)
+            self.assertEqual((text(record, TITLE), text(record, ARTIST)), (title, artist))
 
     def test_only_the_title_differs_from_the_official_library(self):
         for name, song in (("01_02.mp3", mp3(TIT2="夜光前夜", TPE1="Fen", TALB="One", TCON="Folk")),

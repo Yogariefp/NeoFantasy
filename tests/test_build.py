@@ -50,8 +50,14 @@ class BuildTests(unittest.TestCase):
         for offset in build.ACCENT_CODE:
             allowed[offset:offset + 4] = True
         first = self.stock.word(font.FONT_POINTER)
-        for code in font.REPLACED:
+        for code in (*font.REPLACED, *font.COPIED):
             allowed[first + 33 * code:first + 33 * code + 33] = True
+        for code in range(0x10000):
+            if self.stock.data[first + 33 * code + 32] == font.SMOOTH:
+                allowed[first + 33 * code + 32] = True
+        offset, start, _ = self.stock.module(0)
+        for place, end in font.PLACES:
+            allowed[offset + place - start:offset + end - start] = True
         data, address = struct.unpack_from("<II", self.data, 0x208 + 32 * home.HOME_MODULE + 12)
         pointer = data - self.image.word(0x200) + 0x200 + home.CLOSE_POINTER - address
         allowed[pointer:pointer + 4] = True
@@ -61,7 +67,7 @@ class BuildTests(unittest.TestCase):
             for entry in names:
                 end = block + (entry + 1) * build.SLOT_BYTES
                 allowed[end - build.SLOT_BYTES + build.SLOT_TEXT:end] = True
-        for module, address, _, new in build.DARK_ONLY + build.LIBRARY_TITLES + font.SAME_WIDTH:
+        for module, address, _, new in build.DARK_ONLY + build.LIBRARY_TITLES + font.SAME_WIDTH + font.LETTER_KIND:
             offset, start, _ = self.stock.module(module)
             first = offset + address - start
             allowed[first:first + len(new) // 2] = True
@@ -108,16 +114,28 @@ class BuildTests(unittest.TestCase):
                  | second & 255)
         self.assertEqual((value, second >> 8 & 15), (color, 0))
 
-    def test_terminal_letters_are_whole_and_equally_wide(self):
-        first, glyphs = self.image.word(font.FONT_POINTER), font.read_bdf(font.TERMINUS)
-        for code in font.REPLACED:
-            if code not in glyphs:
-                continue
+    def test_letters_are_stored_with_their_shades(self):
+        first, letters = self.image.word(font.FONT_POINTER), font.draw_letters()
+        self.assertTrue(set(range(0x21, 0x7F)) <= set(letters))
+        for code, shades in letters.items():
             glyph = self.data[first + 33 * code:first + 33 * code + 33]
-            self.assertEqual(glyph[32], 0x88, hex(code))
-            rows = [row for row in glyph[:32:2]]
-            self.assertFalse(any(glyph[1:32:2]), hex(code))
-            self.assertEqual([row for row in rows if row], [row for row in glyphs[code] if row])
+            stored = [[glyph[2 * row + column // 4] >> 6 - 2 * (column % 4) & 3
+                       for column in range(8)] for row in range(16)]
+            self.assertEqual(stored, shades.tolist(), hex(code))
+            self.assertEqual(glyph[32], font.SMOOTH)
+        marked = {code for code in range(0x10000) if self.data[first + 33 * code + 32] == font.SMOOTH}
+        self.assertEqual(marked, set(letters))  # no official letter is taken for one of ours
+
+    def test_every_japanese_character_can_be_shown(self):
+        first = self.image.word(font.FONT_POINTER)
+        japanese = {chr(code) for code in range(0xFF61, 0xFFA0)} | set("〜−")
+        for row in range(0xA1, 0xFF):  # the standard set, JIS X 0208
+            for cell in range(0xA1, 0xFF):
+                japanese |= set(bytes([row, cell]).decode("euc_jp", "ignore"))
+        self.assertGreater(len(japanese), 6900)
+        blank = [letter for letter in japanese - {"\u3000"}
+                 if not any(self.data[first + 33 * ord(letter):first + 33 * ord(letter) + 32])]
+        self.assertEqual(blank, [])
 
     def test_charging_flask_fills_up(self):
         gem = np.array(artwork.GEM)

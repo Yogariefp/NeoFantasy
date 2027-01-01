@@ -66,6 +66,16 @@ class HomeTests(unittest.TestCase):
         self.assertGreater(widths[-1], widths[0] + 60)
         self.assertLess(max(widths), 239)
 
+    def test_typing_does_not_make_letters_bolder(self):
+        player = self.open()
+        player.play("i" * 24)  # the title is typed like a quote
+        player.run(4000)
+        line = self.part(player, 160, 176)
+        cells = [line[:, left:left + 8] for left in range(8 + 2 * 8, 8 + 20 * 8, 8)]
+        self.assertTrue(cells[0].any())
+        for cell in cells:
+            self.assertTrue(np.array_equal(cell, cells[0]))
+
     def test_rain_moves_and_stays_beside_the_cover(self):
         player = self.open()
         before = self.part(player, 30, 156).copy()
