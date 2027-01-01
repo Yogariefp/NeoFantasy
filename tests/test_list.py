@@ -90,6 +90,7 @@ class ListTests(unittest.TestCase):
             player.entries = {0: ["W" * 60], 1: ["Song"] * count}.__getitem__
             self.press(player, SELECT)
             heading = self.pixels(player)[23:39]
+            heading[:, :11 + 16] = 0  # the green ~/ before the name
             green = np.flatnonzero((abs(heading - artwork.GEM).max(-1) < 9).any(0))
             white = np.flatnonzero((heading.min(-1) > 180).any(0))
             self.assertLess(white.max() + 3, green.min(), count)
@@ -103,6 +104,7 @@ class ListTests(unittest.TestCase):
             player.run_list()
             heading = self.pixels(player)[23:39]  # the place is green, the name white
             shown = ((heading.max(-1) > 60) & (heading[..., 0] < heading[..., 1] / 2)).any(0)
+            shown[:11 + 16] = False  # the green ~/ before the name
             gaps = np.diff(np.flatnonzero(shown)) > 1
             wide = Player(self.data)  # the same text in a box with room to spare
             wide.play("x", file="a.mp3")

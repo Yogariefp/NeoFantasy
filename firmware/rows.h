@@ -94,8 +94,11 @@ static void draw_heading(const uint16_t *name, unsigned count, unsigned flags)
 {
     fill(0, HEADING_TOP, 239, LIST_TOP - 2, THEME_BACK);
     fill(0, LIST_TOP - 1, 239, LIST_TOP - 1, THEME_ACCENT);
+    TEXT_COLOR = THEME_ACCENT;
+    draw_string(11, HEADING_TOP, u"~/"); /* like a folder in a terminal */
     TEXT_COLOR = THEME_TEXT;
-    draw_fitted(11, HEADING_TOP, heading_right(count), name, flags);
+    for (int i = 0; i < 2; i++) /* letters drawn twice get harder edges, so they look bold */
+        draw_fitted(11 + 16, HEADING_TOP, heading_right(count), name, flags);
 }
 
 static void draw_menu_heading(unsigned text, unsigned count)
