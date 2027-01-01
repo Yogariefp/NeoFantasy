@@ -6,7 +6,7 @@ NeoFantasy changes how the player looks and speaks, and adds its own home and lo
 
 - **A living home screen:** runes rain behind the cover, and a quote types itself letter by letter. The quotes change when music plays or pauses, and take turns with the song title and the artist from the file's tags.
 - **Unlocking runes:** each wheel step wakes two runes of a ring. When all twelve glow, the seal lights up and the gate opens.
-- **Now Playing among old inscriptions:** weathered stones with carved script stand on both sides of the cover, like a collection of Javanese *prasasti*. The script is invented. Below it are the title, artist, album and format, and a bar of blocks. Lyrics, file details and seeking work as before.
+- **Now Playing among old inscriptions:** weathered stones with carved script stand on both sides of the cover, like a collection of Javanese *prasasti*. The script is invented. Below it are the title, artist, album and format, and a bar of blocks. All seven buttons are in one row: play mode, favourite, previous, play, next, lyrics and file details.
 - **Lists like tomes:** the library, albums, artists, songs and folders share one look, with icons, the name of the opened album or artist as the heading, and the place in the list. Headings are written like folders in a terminal: `~/Tomes`.
 - **Settings at a glance:** every menu has icons and shows its present value, so the equalizer, gain or sleep timer can be read without opening it. The pages for balance, date, time, wallpaper and version, and the list of Bluetooth devices, share the same look.
 - **Messages on rune tablets:** questions, short messages and the low battery warning.
@@ -21,7 +21,7 @@ NeoFantasy changes how the player looks and speaks, and adds its own home and lo
 - **Rune animations and artwork:** a rune circle at start-up, runes while loading, a crescent moon at power-off, and a lute cover for music without artwork.
 - **Fantasy names in English and Indonesian:** artists are Bards or Pujangga, albums are Tomes or Kitab, and playlists are Scrolls or Gulungan.
 
-> **Status:** version 210 (new home screen) was installed on one player by copying the file to its internal storage, and works. Version 211 (unlocking runes and titles from the tags) also runs on it. Version 213 added song covers on home and slower timing. Version 214 adds the new Now Playing and lists, and its lists were seen on that player. Version 215 fixes a cut number in the lists and adds titles to Treasures. Version 216 adds the new settings, Bluetooth list and messages. Version 217 puts real titles in the library. Version 218 adds a terminal font, and version 219 gives it smooth edges and completes the Japanese characters. Version 220 adds `~/` to the headings. Version 221 shows covers sooner and all runes of Now Playing at once. Version 222 removes the e-book reader from the menu. Version 222 runs on the same player, and no problems have been found so far. Version 223 puts carved stones on Now Playing. It passes its tests in an emulator but **has not run on a player yet**. Not every feature has been checked one by one. Installing modified firmware can leave a player unable to start. This is an independent project, not a Fosi Audio release.
+> **Status:** version 210 (new home screen) was installed on one player by copying the file to its internal storage, and works. Version 211 (unlocking runes and titles from the tags) also runs on it. Version 213 added song covers on home and slower timing. Version 214 adds the new Now Playing and lists, and its lists were seen on that player. Version 215 fixes a cut number in the lists and adds titles to Treasures. Version 216 adds the new settings, Bluetooth list and messages. Version 217 puts real titles in the library. Version 218 adds a terminal font, and version 219 gives it smooth edges and completes the Japanese characters. Version 220 adds `~/` to the headings. Version 221 shows covers sooner and all runes of Now Playing at once. Version 222 removes the e-book reader from the menu. Version 222 runs on the same player, and no problems have been found so far. Version 223 puts carved stones on Now Playing, and version 224 puts all its buttons in one row. Both pass their tests in an emulator but **have not run on a player yet**. Not every feature has been checked one by one. Installing modified firmware can leave a player unable to start. This is an independent project, not a Fosi Audio release.
 
 ## Screenshots
 
@@ -88,7 +88,7 @@ python -m venv .venv
 .venv\Scripts\python tests/test_settings.py
 ```
 
-This writes `release/DP3_V223.IMG` and its checksum, `release/SHA256SUMS.txt`. The number is the NeoFantasy version.
+This writes `release/DP3_V224.IMG` and its checksum, `release/SHA256SUMS.txt`. The number is the NeoFantasy version.
 
 To install the result, see [INSTALL.md](INSTALL.md).
 

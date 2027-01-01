@@ -19,7 +19,7 @@ enum { COVER_VIEW, LYRICS_VIEW, INFO_VIEW };
 enum { TITLE_TOP = 160, INFO_TITLE_TOP = 182, LINE_STEP = 19, FORMAT_TOP = 218,
        BAR_LEFT = 12, BAR_TOP = 238, BAR_BOTTOM = 245, BLOCK_STEP = 9, BLOCKS = 24,
        BAR_WIDTH = BLOCKS * BLOCK_STEP, TIME_TOP = 253, COUNT_TOP = 249, CONTROLS_TOP = 275,
-       CONTROL_STEP = 50, LINE_LENGTH = 128, COVER_LINES = 36,
+       CONTROLS_LEFT = 2, CONTROL_STEP = 34, LINE_LENGTH = 128, COVER_LINES = 36,
        COVER_TICKS = 15, MODE_LEFT = 76, MODE_TOP = 5 };
 enum { OPENED = 0x39, SONG_CHANGED = 0x3A, SHOW_COVER = 0x3B, LYRICS_WAIT = 0x3C, SHOW_TIME = 0x40,
        SHOW_LENGTH = 0x41, SHOW_CONTROLS = 0x43, SHOW_COUNT = 0x49, SHOW_TITLE = 0x4A,
@@ -28,8 +28,7 @@ enum { OPENED = 0x39, SONG_CHANGED = 0x3A, SHOW_COVER = 0x3B, LYRICS_WAIT = 0x3C
 #define VIEW VALUE(uint8_t, 0x030232BA)
 #define PLAY_STATE VALUE(uint8_t, 0x03023924) /* 0 playing, 3 paused */
 #define PLAY_WANTED VALUE(uint8_t, 0x030247EC)
-#define CONTROL VALUE(uint8_t, 0x0302314A) /* 1 to 10, or 0: the bar */
-#define CONTROL_PAGE VALUE(uint8_t, 0x0302314B)
+#define CONTROL VALUE(uint8_t, 0x0302314A) /* 1 to 7, or 0: the bar */
 #define SEEKING VALUE(uint8_t, 0x030247EA) /* 6 while seeking */
 #define SEEK_BACK VALUE(uint32_t, 0x03004408)
 #define SEEK_ON VALUE(uint32_t, 0x0300440C)
@@ -217,37 +216,30 @@ static void draw_bar(void)
          0xFFFF);
 }
 
-static void control(unsigned picture, int left)
+static void control(unsigned picture, unsigned place)
 {
-    draw_picture(picture, left, CONTROLS_TOP);
+    draw_picture(picture, CONTROLS_LEFT + (place - 1) * CONTROL_STEP, CONTROLS_TOP);
 }
 
+/* All seven in one row: play mode, favourite, previous, play, next, lyrics, details. */
 static void draw_controls(void)
 {
     unsigned chosen = CONTROL, mode = PLAY_MODE, view = VIEW;
-    int left = (int)(chosen - 1) % 5 * CONTROL_STEP + 4, loved = is_favorite() != 0;
+    int loved = is_favorite() != 0, paused = PLAY_STATE != 0;
+    const uint8_t bright[] = {170 + mode, loved ? 164 : 181, 158, paused ? 159 : 167, 160, 165, 166};
     fill(MODE_LEFT, MODE_TOP, MODE_LEFT + 23, MODE_TOP + 17, THEME_BACK);
     draw_mode_icon(286 + mode, MODE_LEFT, MODE_TOP);
-    control(155 + CONTROL_PAGE, 0);
-    if (!CONTROL_PAGE) {
-        control(PLAY_STATE ? 169 : 168, 104);
-    } else {
-        if (view == LYRICS_VIEW && chosen != 9)
-            control(178, 154);
-        if (view == INFO_VIEW && chosen != 10)
-            control(179, 204);
-        if (chosen != 8 && !loved)
-            control(180, 104);
-        control(174 + mode, 54);
-    }
-    if (chosen == 3)
-        control(PLAY_STATE ? 159 : 167, left);
-    else if (chosen == 7)
-        control(170 + mode, left);
-    else if (chosen == 8 && !loved)
-        control(181, left);
-    else if (chosen)
-        control(156 + chosen, left);
+    draw_picture(CONTROL_ROW, 0, CONTROLS_TOP);
+    control(174 + mode, 1);
+    if (!loved)
+        control(180, 2);
+    control(paused ? 169 : 168, 4);
+    if (view == LYRICS_VIEW)
+        control(178, 6);
+    if (view == INFO_VIEW)
+        control(179, 7);
+    if (chosen - 1 < sizeof bright)
+        control(bright[chosen - 1], chosen);
 }
 
 MORE static void draw_lyrics(void)

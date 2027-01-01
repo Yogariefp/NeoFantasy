@@ -11,11 +11,13 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 import build  # noqa: E402
 import now  # noqa: E402
-from emulator import LOCKED, REDRAW, SONG_MEMORY, Player  # noqa: E402
+from emulator import LOCKED, REDRAW, SELECT, SONG_MEMORY, Player  # noqa: E402
 from test_cover import jpeg, mp3  # noqa: E402
 
 STOCK = ROOT / "stock" / "DP3_V137.img"
 POPUP, TITLE_LINE, POSITION = 0x030247C4, 0x03024804, SONG_MEMORY + 4
+WHEEL_ON, WHEEL_BACK = 0x40000200, 0x40000400
+SEND, POST = 0x03088540, 0x0306723C  # a command to the music, a message to the screen
 CONTROL, PAGE, SEEKING = 0x0302314A, 0x0302314B, 0x030247EA
 COVER = slice(31, 155), slice(58, 182)
 BAR = slice(238, 246), slice(12, 228)
@@ -122,13 +124,48 @@ class NowTests(unittest.TestCase):
 
     def test_every_control_can_be_chosen(self):
         player, seen = self.open(), set()
-        for control in range(11):
+        for control in range(8):
             player.writer("B")(CONTROL, control)
-            player.writer("B")(PAGE, int(control > 5))
             player.post(0x43)
             player.run_now(10)
             seen.add(self.pixels(player)[275:307].tobytes())
-        self.assertEqual(len(seen), 11)
+        self.assertEqual(len(seen), 8)
+
+    def test_wheel_goes_through_all_seven_controls(self):
+        player, seen = self.open(playing=False), []
+        player.writer("B")(CONTROL, 1)
+        for button in [WHEEL_ON] * 8 + [WHEEL_BACK] * 8:
+            player.press_now(button)
+            player.run_now(10)
+            seen.append(player.read(CONTROL, "B"))
+            self.assertEqual(player.read(PAGE, "B"), 0)
+            row = self.pixels(player)[275:307]
+            green = (row[..., 1] > 100) & (row[..., 0] < 40)  # the circle of the chosen one
+            circle = green.sum(0) >= 8
+            self.assertLess(abs(np.flatnonzero(circle).mean() - (34 * seen[-1] - 16.5)), 4)
+        self.assertEqual(seen, [2, 3, 4, 5, 6, 7, 7, 7, 6, 5, 4, 3, 2, 1, 1, 1])
+
+    def test_each_control_does_the_same_as_in_the_official_firmware(self):
+        official = {1: 7, 2: 8, 3: 2, 4: 3, 5: 4, 6: 9, 7: 10}
+        stock = STOCK.read_bytes()
+        for playing in (True, False):
+            results = []
+            for control, before in official.items():
+                pair = []
+                for data, number in ((self.data, control), (stock, before)):
+                    player, calls = Player(data), []
+                    player.play("Title", playing=playing)
+                    player.open_now()
+                    for address in (SEND, POST):
+                        player.replace(address, lambda a, b, *_, where=address: calls.append(
+                            (where, a, b if where == SEND else 0)) or 0)
+                    player.writer("B")(CONTROL, number)
+                    player.writer("B")(PAGE, int(data is stock and number > 5))
+                    player.press_now(SELECT)
+                    pair.append((calls, bytes(player.cpu.mem_read(0x030232A0, 0x80))))
+                self.assertEqual(*pair, control)
+                results.append(repr(pair[0]))
+            self.assertEqual(len(set(results)), 7)  # and each does something else
 
     def test_seeking_moves_the_bar_with_the_official_wheel_code(self):
         player = self.open(length=200_000, position=50_000)

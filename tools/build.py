@@ -16,12 +16,12 @@ from home import add_home
 from lists import add_lists
 from lock import add_lock, with_sleeping_ring
 from names import LANGUAGES
-from now import add_now
+from now import ONE_ROW, add_now
 from settings import add_bluetooth, add_settings
 
 SLOT_BYTES, SLOT_TEXT = 258, 58
 KEY = 0xF800  # shown as transparent
-VERSION = 223
+VERSION = 224
 BUILD_DATE = (0x2027, 0x0101)
 SHARED_PARTS = (0, 5, 11, *range(38, 40), 125, 126)
 DARK_PARTS = tuple(range(129, 293))
@@ -161,7 +161,7 @@ def build(stock_path):
     rename_menus(image)
     paint(image)
     set_accent(image)
-    change_code(image, DARK_ONLY + LIBRARY_TITLES + SAME_WIDTH + LETTER_KIND)
+    change_code(image, DARK_ONLY + LIBRARY_TITLES + SAME_WIDTH + LETTER_KIND + ONE_ROW)
     add_font(image)
     add_home(image)
     add_lock(image)

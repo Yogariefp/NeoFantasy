@@ -289,7 +289,7 @@ class Player:
         half(0x03023980, count)
         byte(0x030232BA, view)
         byte(0x03023924, 0 if self.read(0x0302312E, "B") == 1 else 3)
-        byte(0x0302314A, 3)
+        byte(0x0302314A, 4)
         byte(0x0302314B, 0)
         word(0x0304ADB0, 0xFFFFFFFF)
         self.lyrics = lyrics  # texts that change every ten seconds

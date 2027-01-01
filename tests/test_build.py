@@ -69,7 +69,7 @@ class BuildTests(unittest.TestCase):
             for entry in names:
                 end = block + (entry + 1) * build.SLOT_BYTES
                 allowed[end - build.SLOT_BYTES + build.SLOT_TEXT:end] = True
-        for module, address, _, new in build.DARK_ONLY + build.LIBRARY_TITLES + font.SAME_WIDTH + font.LETTER_KIND:
+        for module, address, _, new in build.DARK_ONLY + build.LIBRARY_TITLES + font.SAME_WIDTH + font.LETTER_KIND + now.ONE_ROW:
             offset, start, _ = self.stock.module(module)
             first = offset + address - start
             allowed[first:first + len(new) // 2] = True
@@ -164,6 +164,7 @@ class BuildTests(unittest.TestCase):
         changed = [i for i in range(length) if self.stock.data[old + i] != self.data[new + i]]
         paint = home.OFFICIAL_PAINT - address
         menu = {where - address + i for where in home.WITHOUT_BOOKS for i in range(2)}
+        menu |= {where - address for number, where, *_ in now.ONE_ROW if number == home.HOME_MODULE}
         menu.add(home.OPENERS - address + home.BOOKS)
         self.assertTrue(changed and set(changed) <= set(range(paint, paint + 4)) | menu)
 
