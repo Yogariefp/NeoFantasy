@@ -18,6 +18,8 @@ from emulator import LOCKED, SELECT, WHEEL_DOWN, Player
 TOMES = {0: ["Ashes of the North", "Ember Throne", "Moonlit Keep", "Runebound",
              "Songs of the Elder Grove", "Tides", "Wyrm of the West", "Zenith"],
          1: ["Rootsong", "The Green Between", "Mushroom Ring Waltz", "Elder Grove", "Fawn and Fern"]}
+JAPANESE = ["夜の森のうた", "月あかりの城", "ルーンの目覚め", "竜と星の約束", "風の旅人 (Live)", "ﾘｭｰﾄの調べ",
+            "さくら〜春の門〜"]
 SCREENS = {"boot": 127, "castle": 2, "rune-rain": 3, "dragon": 4, "default-cover": 100}
 PICKER = (12, 13, 14, 15)
 ICONS = (157, 158, 159, 160, 161, 163, 165, 166, 167, 171, 172, 173)
@@ -101,6 +103,21 @@ def main():
     player.press_list(SELECT)
     player.run_list()
     player.screen().save(folder / "tome.png")
+
+    player = Player(bytes(image.data))
+    player.writer("H")(0x03023904, 4)
+    player.open_list(1, {0: JAPANESE}.__getitem__)
+    player.run_list()
+    player.press_list(WHEEL_DOWN)
+    player.run_list()
+    player.screen().save(folder / "japanese-songs.png")
+    player = Player(bytes(image.data))
+    player.open_home()
+    player.play(JAPANESE[1], artist="森の吟遊詩人", song=song, file="01_02.mp3")
+    player.open_now(album="ルーンの書", position=69_000)
+    player.writer("H")(0x03023904, 4)
+    player.run_now(900)
+    player.screen().save(folder / "japanese-now-playing.png")
 
     def settings(name, *buttons):
         player = Player(bytes(image.data))

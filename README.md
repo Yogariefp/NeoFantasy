@@ -38,6 +38,10 @@ The home and lock screens, Now Playing, the lists and the settings were drawn by
 |:---:|:---:|:---:|:---:|
 | ![Settings with icons and values](docs/screenshots/settings.png) | ![Equalizer presets](docs/screenshots/equalizer.png) | ![Channel balance](docs/screenshots/balance.png) | ![Bluetooth devices](docs/screenshots/bluetooth.png) |
 
+| Japanese titles | Japanese song playing |
+|:---:|:---:|
+| ![Song list with Japanese titles](docs/screenshots/japanese-songs.png) | ![Now Playing with a Japanese title, artist and album](docs/screenshots/japanese-now-playing.png) |
+
 | Start-up | Castle | Falling runes | Dragon | Default cover |
 |:---:|:---:|:---:|:---:|:---:|
 | ![Start-up screen](docs/screenshots/boot.png) | ![Castle wallpaper](docs/screenshots/castle.png) | ![Falling runes wallpaper](docs/screenshots/rune-rain.png) | ![Dragon wallpaper](docs/screenshots/dragon.png) | ![Default album cover](docs/screenshots/default-cover.png) |
