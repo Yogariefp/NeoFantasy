@@ -11,6 +11,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 import artwork  # noqa: E402
 import build  # noqa: E402
+import font  # noqa: E402
 import home  # noqa: E402
 import lists  # noqa: E402
 import lock  # noqa: E402
@@ -48,6 +49,9 @@ class BuildTests(unittest.TestCase):
         allowed[self.image.copy_offset:self.image.copy_offset + 4] = True
         for offset in build.ACCENT_CODE:
             allowed[offset:offset + 4] = True
+        first = self.stock.word(font.FONT_POINTER)
+        for code in font.REPLACED:
+            allowed[first + 33 * code:first + 33 * code + 33] = True
         data, address = struct.unpack_from("<II", self.data, 0x208 + 32 * home.HOME_MODULE + 12)
         pointer = data - self.image.word(0x200) + 0x200 + home.CLOSE_POINTER - address
         allowed[pointer:pointer + 4] = True
@@ -57,7 +61,7 @@ class BuildTests(unittest.TestCase):
             for entry in names:
                 end = block + (entry + 1) * build.SLOT_BYTES
                 allowed[end - build.SLOT_BYTES + build.SLOT_TEXT:end] = True
-        for module, address, _, new in build.DARK_ONLY + build.LIBRARY_TITLES:
+        for module, address, _, new in build.DARK_ONLY + build.LIBRARY_TITLES + font.SAME_WIDTH:
             offset, start, _ = self.stock.module(module)
             first = offset + address - start
             allowed[first:first + len(new) // 2] = True
@@ -103,6 +107,17 @@ class BuildTests(unittest.TestCase):
         value = ((first & 15) << 12 | (first >> 10 & 1) << 11 | (second >> 12 & 7) << 8
                  | second & 255)
         self.assertEqual((value, second >> 8 & 15), (color, 0))
+
+    def test_terminal_letters_are_whole_and_equally_wide(self):
+        first, glyphs = self.image.word(font.FONT_POINTER), font.read_bdf(font.TERMINUS)
+        for code in font.REPLACED:
+            if code not in glyphs:
+                continue
+            glyph = self.data[first + 33 * code:first + 33 * code + 33]
+            self.assertEqual(glyph[32], 0x88, hex(code))
+            rows = [row for row in glyph[:32:2]]
+            self.assertFalse(any(glyph[1:32:2]), hex(code))
+            self.assertEqual([row for row in rows if row], [row for row in glyphs[code] if row])
 
     def test_charging_flask_fills_up(self):
         gem = np.array(artwork.GEM)

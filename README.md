@@ -12,13 +12,14 @@ NeoFantasy changes how the player looks and speaks, and adds its own home and lo
 - **Messages on rune tablets:** questions, short messages and the low battery warning.
 - **Song covers on home:** the cover of the song that is playing takes the place of the lute. The lute stays for songs without a cover. The official decoder reads ordinary JPEG covers, but not PNG or progressive JPEG.
 - **Titles from the tags:** Now Playing and every song list in the library show the song's title instead of its file name. The official library reads the title but then stores the file name over it; NeoFantasy keeps the title. Songs in an album stay in the order of their files. Treasures (favourites) look up their titles in the library, when it holds up to 1500 songs. Files without a title still show their name. Folders show file names.
+- **Terminal letters:** menus, titles and quotes are set in Terminus, a font made for terminals in which every letter is equally wide. It covers Latin, Greek and Cyrillic letters. Other scripts, such as Chinese, Japanese, Korean, Thai, Arabic and Hebrew, keep the official font.
 - **One dark emerald theme:** the same green runs through the menus, the wallpapers and the artwork. The light theme is switched off.
 - **Three lock screen wallpapers:** a castle at night, falling runes and a dragon under the aurora, with new clock digits.
 - **A charging potion:** the flask fills up as the battery charges.
 - **Rune animations and artwork:** a rune circle at start-up, runes while loading, a crescent moon at power-off, and a lute cover for music without artwork.
 - **Fantasy names in English and Indonesian:** artists are Bards or Pujangga, albums are Tomes or Kitab, and playlists are Scrolls or Gulungan.
 
-> **Status:** version 210 (new home screen) was installed on one player by copying the file to its internal storage, and works. Version 211 (unlocking runes and titles from the tags) also runs on it. Version 213 added song covers on home and slower timing. Version 214 adds the new Now Playing and lists, and its lists were seen on that player. Version 215 fixes a cut number in the lists and adds titles to Treasures. Version 216 adds the new settings, Bluetooth list and messages. Version 217 puts real titles in the library. All three pass their tests in an emulator but **have not run on a player yet**. Not every feature has been checked one by one. Installing modified firmware can leave a player unable to start. This is an independent project, not a Fosi Audio release.
+> **Status:** version 210 (new home screen) was installed on one player by copying the file to its internal storage, and works. Version 211 (unlocking runes and titles from the tags) also runs on it. Version 213 added song covers on home and slower timing. Version 214 adds the new Now Playing and lists, and its lists were seen on that player. Version 215 fixes a cut number in the lists and adds titles to Treasures. Version 216 adds the new settings, Bluetooth list and messages. Version 217 puts real titles in the library. Version 218 adds the terminal font. Versions 215 to 218 pass their tests in an emulator but **have not run on a player yet**. Not every feature has been checked one by one. Installing modified firmware can leave a player unable to start. This is an independent project, not a Fosi Audio release.
 
 ## Screenshots
 
@@ -81,7 +82,7 @@ python -m venv .venv
 .venv\Scripts\python tests/test_settings.py
 ```
 
-This writes `release/DP3_V217.IMG` and its checksum, `release/SHA256SUMS.txt`. The number is the NeoFantasy version.
+This writes `release/DP3_V218.IMG` and its checksum, `release/SHA256SUMS.txt`. The number is the NeoFantasy version.
 
 To install the result, see [INSTALL.md](INSTALL.md).
 
@@ -107,6 +108,7 @@ NeoFantasy's own source code is in [`firmware/`](firmware) (C, runs on the playe
 | `tools/compiler.py` | Compiles the C code |
 | `tools/emulator.py` | Runs the new screens on a computer |
 | `tools/dapimage.py` | Reads and changes the update file: header, texts, pictures, modules and checksum |
+| `tools/font.py` | Puts the terminal font in the place of the official letters |
 | `tools/names.py` | The fantasy names |
 | `tools/artwork.py` | Draws the screens, wallpapers, flask, clock digits and cover |
 | `tools/build.py` | Applies the names, artwork and colours, then writes the image |
@@ -116,12 +118,13 @@ NeoFantasy's own source code is in [`firmware/`](firmware) (C, runs on the playe
 | `tests/test_home.py`, `tests/test_lock.py`, `tests/test_cover.py`, `tests/test_now.py`, `tests/test_list.py`, `tests/test_settings.py` | Check the new screens and the song covers in the emulator |
 | `tests/test_library.py` | Lets the official library scanner read songs and checks the titles it stores |
 
-Official code is changed in these places: the accent colour (one constant), the theme choice (two instructions), the titles the library stores (three short places), one jump to the new home screen and the function called when it closes, one jump in each of the three list modules and the Bluetooth module, the wheel check that ends the lock (one instruction), and the drawing functions of the lock screen, Now Playing and the settings, which are replaced.
+Official code is changed in these places: the accent colour (one constant), the theme choice (two instructions), the titles the library stores (three short places), the letter spacing (two instructions), one jump to the new home screen and the function called when it closes, one jump in each of the three list modules and the Bluetooth module, the wheel check that ends the lock (one instruction), and the drawing functions of the lock screen, Now Playing and the settings, which are replaced.
 
 ## Credits
 
 - **Fosi Audio:** the official DAP Neo firmware this project modifies.
 - **[JetBrains Mono](https://github.com/JetBrains/JetBrainsMono)** (SIL Open Font License 1.1): lettering on the boot screen.
+- **[Terminus Font](https://terminus-font.sourceforge.net/)** by Dimitar Toshkov Zhekov (SIL Open Font License 1.1): the letters in menus, titles and quotes. The licence is in [`assets/fonts/terminus/`](assets/fonts/terminus/OFL.TXT).
 - **NumPy, Pillow, Zig and Unicorn Engine:** used to build and test. None of their code is in the update file.
 
 The concept began as an earlier version of NeoFantasy based on NeoPod and EchoPod. This version is a new project and contains none of their code. That earlier work did help in understanding the update file. The quotes, the home screen layout (cover size, quote bar and timing) and the idea for Now Playing follow the earlier NeoFantasy.

@@ -10,8 +10,8 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 import artwork  # noqa: E402
 import build  # noqa: E402
-from emulator import (LOCKED, SELECT, UC_ARM_REG_R1, UC_ARM_REG_R2, UC_ARM_REG_R3,  # noqa: E402
-                      WHEEL_DOWN, WHEEL_UP, Player)
+from emulator import (LOCKED, SELECT, UC_ARM_REG_R0, UC_ARM_REG_R1,  # noqa: E402
+                      UC_ARM_REG_R2, UC_ARM_REG_R3, WHEEL_DOWN, WHEEL_UP, Player)
 
 STOCK = ROOT / "stock" / "DP3_V137.img"
 BACK, LIST_POPUP, ALL_ROWS = 0x40000040, 0x030247DC, 0x163
@@ -140,6 +140,14 @@ class ListTests(unittest.TestCase):
         self.press(player, WHEEL_DOWN, 9)
         self.assertEqual(names()[-1], "Title 10")
         self.assert_same_after_redraw(player)
+
+    def test_every_letter_takes_the_same_room(self):
+        player = Player(self.data)
+        player.call(0x0306314A, 2)
+        for word in ("illl", "WWWW", "Aj0:", "ÄÿŁ€", "Жфия", "Ωλος"):
+            player.write_text(0x031E3000, word)
+            player.call(0x0306295A, 0x031E3000)
+            self.assertEqual(player.cpu.reg_read(UC_ARM_REG_R0), 32, word)
 
     def test_every_kind_of_list_opens(self):
         for kind in (1, 2, 3, 4, 7):

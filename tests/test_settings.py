@@ -11,6 +11,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 import artwork  # noqa: E402
 import build  # noqa: E402
+import font  # noqa: E402
 import settings  # noqa: E402
 from dapimage import DapImage, to_rgb  # noqa: E402
 from emulator import (DEVICES, LOCKED, MESSAGE_WINDOW, PAGE_WINDOW, SELECT,  # noqa: E402
@@ -101,7 +102,9 @@ class SettingsTests(unittest.TestCase):
                     self.press(player, WHEEL_DOWN, 7)
 
     def test_hebrew_menus_show_the_same_letters_as_the_official_firmware(self):
-        official = Player(STOCK.read_bytes(), 17)
+        stock = DapImage.open_stock(STOCK)
+        font.add_font(stock)  # the spaces and digits are narrower in our font
+        official = Player(stock.data, 17)
         official.open_settings()
         ours = self.open(language=17)
 
