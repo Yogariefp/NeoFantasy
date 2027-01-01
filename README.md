@@ -21,6 +21,8 @@ NeoFantasy changes how the player looks and speaks, and adds its own home and lo
 - **Rune animations and artwork:** a rune circle at start-up, runes while loading, a crescent moon at power-off, and a lute cover for music without artwork.
 - **Fantasy names in English and Indonesian:** artists are Bards or Pujangga, albums are Tomes or Kitab, and playlists are Scrolls or Gulungan.
 
+> **Download:** [DP3_V225.IMG](https://github.com/Yogariefp/NeoFantasy/raw/main/release/DP3_V225.IMG) ([checksum](https://github.com/Yogariefp/NeoFantasy/raw/main/release/SHA256SUMS.txt)). Copy it to the player by following the [install guide](INSTALL.md).
+>
 > **Status:** NeoFantasy 1.0 (file `DP3_V225.IMG`). Version 222 runs on one real player, and no problems have been found so far. The changes since then are the carved stones and the single row of buttons on Now Playing, and the version page. They pass their tests in an emulator but **have not been confirmed on a player yet**, and not every feature has been checked one by one. Installing modified firmware can leave a player unable to start. This is an independent project, not a Fosi Audio release.
 
 ## Screenshots

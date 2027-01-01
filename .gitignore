@@ -2,4 +2,4 @@
 stock/*.img
 build/
 __pycache__/
-release/**/*.IMG
+release/previous/

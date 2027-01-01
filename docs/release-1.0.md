@@ -14,7 +14,7 @@ A fantasy makeover for the Fosi Audio DAP Neo, built on the official firmware V1
 
 ## Install
 
-1. Download `DP3_V225.IMG` and `SHA256SUMS.txt` below, and compare the checksum.
+1. Download [DP3_V225.IMG](https://github.com/Yogariefp/NeoFantasy/raw/main/release/DP3_V225.IMG) and [SHA256SUMS.txt](https://github.com/Yogariefp/NeoFantasy/raw/main/release/SHA256SUMS.txt), and compare the checksum.
 2. Follow the [install guide](https://github.com/Yogariefp/NeoFantasy/blob/v1.0/INSTALL.md).
 3. Afterwards, run **Rebuild the archive** once, so that songs show their titles.
 

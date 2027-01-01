@@ -7,6 +7,7 @@ These steps install NeoFantasy 1.0, the file `DP3_V225.IMG`. You copy one file t
 - The player must be running Fosi Audio's official firmware or an earlier NeoFantasy. This method does not work from custom firmware such as NeoPod: restore the official firmware through recovery mode first.
 - Charge the battery and back up your files.
 - Keep the official update file, so you can go back.
+- Download [DP3_V225.IMG](https://github.com/Yogariefp/NeoFantasy/raw/main/release/DP3_V225.IMG) and [SHA256SUMS.txt](https://github.com/Yogariefp/NeoFantasy/raw/main/release/SHA256SUMS.txt).
 - Check the download. In PowerShell, run `Get-FileHash DP3_V225.IMG` and compare the result with `SHA256SUMS.txt`. If they differ, don't install the file.
 
 ## Install
