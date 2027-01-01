@@ -42,7 +42,7 @@ def put_parts(image, number, parts, places, jumps):
 
 def add_settings(image, version):
     header = rows_header(SETTINGS_ICONS) + f"""
-#define NEOFANTASY_VERSION "V{version}"
+#define NEOFANTASY_VERSION "{version}"
 enum {{ DIM_COLOR = {int(to_565(np.array(artwork.DEEP)))} }};
 """
     parts, _ = compile_c("settings", "paint_settings", header)

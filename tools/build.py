@@ -21,7 +21,7 @@ from settings import add_bluetooth, add_settings
 
 SLOT_BYTES, SLOT_TEXT = 258, 58
 KEY = 0xF800  # shown as transparent
-VERSION = 224
+VERSION, RELEASE = 225, "1.0"
 BUILD_DATE = (0x2027, 0x0101)
 SHARED_PARTS = (0, 5, 11, *range(38, 40), 125, 126)
 DARK_PARTS = tuple(range(129, 293))
@@ -168,7 +168,7 @@ def build(stock_path):
     add_letters(image)
     add_now(image)
     add_lists(image)
-    add_settings(image, VERSION)
+    add_settings(image, f"{RELEASE} (V{VERSION})")
     add_bluetooth(image)
     struct.pack_into("<HH", image.data, 0, *BUILD_DATE)
     data = image.finish()

@@ -21,7 +21,7 @@ NeoFantasy changes how the player looks and speaks, and adds its own home and lo
 - **Rune animations and artwork:** a rune circle at start-up, runes while loading, a crescent moon at power-off, and a lute cover for music without artwork.
 - **Fantasy names in English and Indonesian:** artists are Bards or Pujangga, albums are Tomes or Kitab, and playlists are Scrolls or Gulungan.
 
-> **Status:** version 210 (new home screen) was installed on one player by copying the file to its internal storage, and works. Version 211 (unlocking runes and titles from the tags) also runs on it. Version 213 added song covers on home and slower timing. Version 214 adds the new Now Playing and lists, and its lists were seen on that player. Version 215 fixes a cut number in the lists and adds titles to Treasures. Version 216 adds the new settings, Bluetooth list and messages. Version 217 puts real titles in the library. Version 218 adds a terminal font, and version 219 gives it smooth edges and completes the Japanese characters. Version 220 adds `~/` to the headings. Version 221 shows covers sooner and all runes of Now Playing at once. Version 222 removes the e-book reader from the menu. Version 222 runs on the same player, and no problems have been found so far. Version 223 puts carved stones on Now Playing, and version 224 puts all its buttons in one row. Both pass their tests in an emulator but **have not run on a player yet**. Not every feature has been checked one by one. Installing modified firmware can leave a player unable to start. This is an independent project, not a Fosi Audio release.
+> **Status:** NeoFantasy 1.0 (file `DP3_V225.IMG`). Version 222 runs on one real player, and no problems have been found so far. The changes since then are the carved stones and the single row of buttons on Now Playing, and the version page. They pass their tests in an emulator but **have not been confirmed on a player yet**, and not every feature has been checked one by one. Installing modified firmware can leave a player unable to start. This is an independent project, not a Fosi Audio release.
 
 ## Screenshots
 
@@ -86,9 +86,11 @@ python -m venv .venv
 .venv\Scripts\python tests/test_now.py
 .venv\Scripts\python tests/test_list.py
 .venv\Scripts\python tests/test_settings.py
+.venv\Scripts\python tests/test_library.py
+.venv\Scripts\python tests/test_letters.py
 ```
 
-This writes `release/DP3_V224.IMG` and its checksum, `release/SHA256SUMS.txt`. The number is the NeoFantasy version.
+This writes `release/DP3_V225.IMG` and its checksum, `release/SHA256SUMS.txt`. The player uses the number to find the newest file. NeoFantasy 1.0 is number 225.
 
 To install the result, see [INSTALL.md](INSTALL.md).
 
@@ -126,7 +128,11 @@ NeoFantasy's own source code is in [`firmware/`](firmware) (C, runs on the playe
 | `tests/test_letters.py` | Draws letters in the emulator and compares every pixel |
 | `tests/test_library.py` | Lets the official library scanner read songs and checks the titles it stores |
 
-Official code is changed in these places: the accent colour (one constant), the theme choice (two instructions), the titles the library stores (three short places), the letter spacing (two instructions), the function that draws letters, one jump to the new home screen and the function called when it closes, one jump in each of the three list modules and the Bluetooth module, the wheel check that ends the lock (one instruction), and the drawing functions of the lock screen, Now Playing and the settings, which are replaced.
+Official code is changed in these places: the accent colour (one constant), the theme choice (two instructions), the titles the library stores (three short places), the letter spacing (two instructions), the function that draws letters, one jump to the new home screen and the function called when it closes, one jump in each of the three list modules and the Bluetooth module, the home menu without the e-book reader (one menu entry and four short places), the order of the buttons on Now Playing (14 numbers), the wheel check that ends the lock (one instruction), and the drawing functions of the lock screen, Now Playing and the settings, which are replaced.
+
+## Licence
+
+NeoFantasy's own code and artwork are under the [MIT licence](LICENSE). It does not cover Fosi Audio's firmware, which belongs to Fosi Audio, or JetBrains Mono, which has its own licence.
 
 ## Credits
 
