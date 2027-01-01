@@ -9,9 +9,11 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 
 import build  # noqa: E402
-from emulator import HOME_CHOSEN, WHEEL_DOWN, WHEEL_UP, Player  # noqa: E402
+from emulator import HOME_CHOSEN, SELECT, WHEEL_DOWN, WHEEL_UP, Player  # noqa: E402
 
 HOME_POPUP = 0x030247C4
+OPEN_HOME, OPEN_WINDOW, SETTINGS_WINDOW = 0x0307D164, 0x03067452, 10
+SPARE = 0x03036000  # free memory
 STOCK = ROOT / "stock" / "DP3_V137.img"
 
 
@@ -41,20 +43,20 @@ class HomeTests(unittest.TestCase):
         for step in range(1, 10):
             player.press(WHEEL_DOWN)
             player.run(30)
-            self.assertEqual(player.read(HOME_CHOSEN, "H"), min(step, 7))
+            self.assertEqual(player.read(HOME_CHOSEN, "H"), min(step, 6))
             self.assertEqual(self.chosen_row(player), min(step, 4))
         for step in range(1, 10):
             player.press(WHEEL_UP)
             player.run(30)
-            self.assertEqual(player.read(HOME_CHOSEN, "H"), max(7 - step, 0))
+            self.assertEqual(player.read(HOME_CHOSEN, "H"), max(6 - step, 0))
         self.assertEqual(self.chosen_row(player), 0)
 
     def test_scrolling_gives_the_same_menu_as_opening_there(self):
         player = self.open()
-        for _ in range(7):
+        for _ in range(6):
             player.press(WHEEL_DOWN)
             player.run(20)
-        opened = self.open(7)
+        opened = self.open(6)
         self.assertTrue(np.array_equal(self.part(player, 181, 320), self.part(opened, 181, 320)))
 
     def test_quote_is_typed_letter_by_letter(self):
@@ -107,8 +109,26 @@ class HomeTests(unittest.TestCase):
         self.assertNotEqual(pictures[0], pictures[3])
 
     def test_select_opens_the_entry_at_once(self):
-        for entry in range(8):
+        for entry in range(7):
             self.assertEqual(self.open(entry).select(), 0, entry)
+
+    def test_settings_take_the_place_of_the_book_reader(self):
+        texts = [Player(self.data)]
+        texts[0].open_home()
+        texts = [texts[0].read(0x030247E6 + 8 * entry, "H") for entry in range(7)]
+        self.assertEqual(texts, [80, 81, 85, 82, 83, 4, 149])
+        player, windows = self.open(6), []
+        player.replace(OPEN_WINDOW, lambda window, *_: windows.append(window) or 0)
+        player.press(SELECT)
+        self.assertEqual(windows, [SETTINGS_WINDOW])
+
+    def test_coming_back_chooses_the_entry_that_was_open(self):
+        for before, now in ((0, 0), (5, 5), (6, 6), (7, 6), (8, 0), (255, 0)):
+            player = self.open()
+            player.writer("B")(SPARE, before)
+            player.call(OPEN_HOME, SPARE)
+            player.run(100)
+            self.assertEqual(player.read(HOME_CHOSEN, "H"), now)
 
     def test_nothing_is_drawn_over_an_official_message(self):
         player = self.open()

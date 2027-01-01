@@ -12,6 +12,7 @@ NeoFantasy changes how the player looks and speaks, and adds its own home and lo
 - **Messages on rune tablets:** questions, short messages and the low battery warning.
 - **Song covers on home:** the cover of the song that is playing takes the place of the lute. The lute stays for songs without a cover. The official decoder reads ordinary JPEG covers, but not PNG or progressive JPEG.
 - **Titles from the tags:** Now Playing and every song list in the library show the song's title instead of its file name. The official library reads the title but then stores the file name over it; NeoFantasy keeps the title. Songs in an album stay in the order of their files. Treasures (favourites) look up their titles in the library, when it holds up to 1500 songs. Files without a title still show their name. Folders show file names.
+- **Only music:** the e-book reader is gone from the home menu.
 - **Terminal letters:** menus, titles and quotes are set in JetBrains Mono, in which every letter is equally wide. Its edges are smooth, which the official firmware cannot draw. It covers Latin, Greek and Cyrillic letters. Other scripts, such as Chinese, Japanese, Korean, Thai, Arabic and Hebrew, keep the official font.
 - **Japanese titles:** all kana and standard kanji can be shown, now also half-width katakana and the wave dash, which the official font leaves blank. Old MP3 files with Shift-JIS tags are read correctly while the menu language is Japanese.
 - **One dark emerald theme:** the same green runs through the menus, the wallpapers and the artwork. The light theme is switched off.
@@ -20,7 +21,7 @@ NeoFantasy changes how the player looks and speaks, and adds its own home and lo
 - **Rune animations and artwork:** a rune circle at start-up, runes while loading, a crescent moon at power-off, and a lute cover for music without artwork.
 - **Fantasy names in English and Indonesian:** artists are Bards or Pujangga, albums are Tomes or Kitab, and playlists are Scrolls or Gulungan.
 
-> **Status:** version 210 (new home screen) was installed on one player by copying the file to its internal storage, and works. Version 211 (unlocking runes and titles from the tags) also runs on it. Version 213 added song covers on home and slower timing. Version 214 adds the new Now Playing and lists, and its lists were seen on that player. Version 215 fixes a cut number in the lists and adds titles to Treasures. Version 216 adds the new settings, Bluetooth list and messages. Version 217 puts real titles in the library. Version 218 adds a terminal font, and version 219 gives it smooth edges and completes the Japanese characters. Version 220 adds `~/` to the headings. Version 221 shows covers sooner and all runes of Now Playing at once. Versions 215 to 221 pass their tests in an emulator but **have not run on a player yet**. Not every feature has been checked one by one. Installing modified firmware can leave a player unable to start. This is an independent project, not a Fosi Audio release.
+> **Status:** version 210 (new home screen) was installed on one player by copying the file to its internal storage, and works. Version 211 (unlocking runes and titles from the tags) also runs on it. Version 213 added song covers on home and slower timing. Version 214 adds the new Now Playing and lists, and its lists were seen on that player. Version 215 fixes a cut number in the lists and adds titles to Treasures. Version 216 adds the new settings, Bluetooth list and messages. Version 217 puts real titles in the library. Version 218 adds a terminal font, and version 219 gives it smooth edges and completes the Japanese characters. Version 220 adds `~/` to the headings. Version 221 shows covers sooner and all runes of Now Playing at once. Version 222 removes the e-book reader from the menu. Versions 215 to 222 pass their tests in an emulator but **have not run on a player yet**. Not every feature has been checked one by one. Installing modified firmware can leave a player unable to start. This is an independent project, not a Fosi Audio release.
 
 ## Screenshots
 
@@ -87,7 +88,7 @@ python -m venv .venv
 .venv\Scripts\python tests/test_settings.py
 ```
 
-This writes `release/DP3_V221.IMG` and its checksum, `release/SHA256SUMS.txt`. The number is the NeoFantasy version.
+This writes `release/DP3_V222.IMG` and its checksum, `release/SHA256SUMS.txt`. The number is the NeoFantasy version.
 
 To install the result, see [INSTALL.md](INSTALL.md).
 

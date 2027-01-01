@@ -72,7 +72,7 @@ void step_scroll(const uint16_t *);
 /* The home menu: eight entries, and the chosen one. */
 #define HOME_TEXT(entry) VALUE(uint16_t, 0x030247E6 + 8 * (entry))
 #define HOME_CHOSEN VALUE(uint16_t, 0x03024860)
-#define HOME_ENTRIES 8
+#define HOME_ENTRIES 7
 #define HOME_POPUP VALUE(uint32_t, 0x030247C4) /* the window on top of home or Now Playing, or 0 */
 
 /* The lock screen. The official code adds a step for each turn and takes steps away when idle. */

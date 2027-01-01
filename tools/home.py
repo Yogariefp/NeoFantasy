@@ -18,6 +18,14 @@ CLOSE_POINTER, OFFICIAL_CLOSE = 0x030247DC, 0x0307D1B5  # does nothing in the of
 CODE_START, CODE_END = 0x0307E960, 0x03080B54
 COVER = 100  # an unused 1x1 placeholder in the official file
 COVER_SIZE = 124
+# The official menu has the e-book reader as entry 6 and the settings as entry 7.
+MENU, BOOKS, SETTINGS, BOOKS_TEXT = 0x030247E4, 6, 7, 3
+OPENERS = 0x0307D69C  # one byte for each entry: where its code is
+WITHOUT_BOOKS = {  # address: (official instruction, new one)
+    0x0307D194: ("8870", "1080"),  # back from the settings (7): choose entry 6
+    0x0307DC48: ("0728", "0628"),  # the wheel stops at entry 6
+    0x0307DC58: ("0720", "0620"),
+}
 RUNE_SIZE, RUNE_HEIGHT = (9, 14), 14
 RAIN_LEVELS = 6
 
@@ -47,6 +55,20 @@ static const uint16_t rain_colors[RAIN_LEVELS] = {{{", ".join(map(hex, rain_colo
 """
 
 
+def remove_books(image, module, address):
+    """Take the e-book reader out of the menu and move the settings up to its place."""
+    for where, (old, new) in WITHOUT_BOOKS.items():
+        where -= address
+        if module[where:where + 2] != bytes.fromhex(old):
+            raise ValueError("unexpected home module")
+        module[where:where + 2] = bytes.fromhex(new)
+    module[OPENERS - address + BOOKS] = module[OPENERS - address + SETTINGS]
+    books, settings = (image.module_data(HOME_MODULE, MENU + 8 * entry) for entry in (BOOKS, SETTINGS))
+    if struct.unpack_from("<H", image.data, books + 2)[0] != BOOKS_TEXT:
+        raise ValueError("unexpected home menu")
+    image.data[books:books + 8] = image.data[settings:settings + 8]
+
+
 def add_home(image):
     offset, address, length = image.module(HOME_MODULE)
     module = bytearray(image.data[offset:offset + length])
@@ -58,6 +80,7 @@ def add_home(image):
     if min(parts) < CODE_START or max(start + len(code) for start, code in parts.items()) > CODE_END:
         raise ValueError("the home code does not fit")
     module[paint:paint + 4] = jump(OFFICIAL_PAINT, paint_home & ~1)
+    remove_books(image, module, address)
     data, data_address = struct.unpack_from("<II", image.data, 0x208 + 32 * HOME_MODULE + 12)
     pointer = data - image.word(0x200) + 0x200 + CLOSE_POINTER - data_address
     if image.word(pointer) != OFFICIAL_CLOSE:

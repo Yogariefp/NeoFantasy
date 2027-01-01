@@ -61,6 +61,8 @@ class BuildTests(unittest.TestCase):
         data, address = struct.unpack_from("<II", self.data, 0x208 + 32 * home.HOME_MODULE + 12)
         pointer = data - self.image.word(0x200) + 0x200 + home.CLOSE_POINTER - address
         allowed[pointer:pointer + 4] = True
+        books = self.stock.module_data(home.HOME_MODULE, home.MENU + 8 * home.BOOKS)
+        allowed[books:books + 8] = True
         text = self.image.text_offset
         for language, names in LANGUAGES.items():
             block = text + self.image.word(text + 2 + 4 * language)
@@ -156,12 +158,14 @@ class BuildTests(unittest.TestCase):
         self.assertEqual(written, len(self.data) - 4)
         self.assertLessEqual(self.image.used_until or offset + length, written)
 
-    def test_only_the_jump_changes_in_the_official_home_module(self):
+    def test_only_the_jump_and_the_menu_change_in_the_official_home_module(self):
         old, address, length = self.stock.module(home.HOME_MODULE)
         new = self.image.module(home.HOME_MODULE)[0]
         changed = [i for i in range(length) if self.stock.data[old + i] != self.data[new + i]]
         paint = home.OFFICIAL_PAINT - address
-        self.assertTrue(changed and set(changed) <= set(range(paint, paint + 4)))
+        menu = {where - address + i for where in home.WITHOUT_BOOKS for i in range(2)}
+        menu.add(home.OPENERS - address + home.BOOKS)
+        self.assertTrue(changed and set(changed) <= set(range(paint, paint + 4)) | menu)
 
     def test_only_the_jump_changes_in_the_official_list_modules(self):
         for number, paint in lists.LISTS.items():
