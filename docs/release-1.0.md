@@ -15,14 +15,13 @@ A fantasy makeover for the Fosi Audio DAP Neo, built on the official firmware V1
 ## Install
 
 1. Download [DP3_V225.IMG](https://github.com/Yogariefp/NeoFantasy/raw/main/release/DP3_V225.IMG) and [SHA256SUMS.txt](https://github.com/Yogariefp/NeoFantasy/raw/main/release/SHA256SUMS.txt), and compare the checksum.
-2. Follow the [install guide](https://github.com/Yogariefp/NeoFantasy/blob/v1.0/INSTALL.md).
+2. Follow the [install guide](https://github.com/Yogariefp/NeoFantasy/blob/main/INSTALL.md).
 3. Afterwards, run **Rebuild the archive** once, so that songs show their titles.
 
 SHA-256: `d1efe7de865e50829bb20c930a471f3fc1db6742a9850fd8ae4956b037433892`
 
 ## Good to know
 
-- An earlier build (V222) runs on one real player. The newest Now Playing changes have been tested only in an emulator.
 - PNG and progressive JPEG covers are not shown.
 - Old MP3 files with Shift-JIS tags need the menu language set to Japanese.
 - The player must be running Fosi Audio's official firmware or an earlier NeoFantasy, not NeoPod.

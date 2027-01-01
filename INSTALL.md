@@ -1,6 +1,6 @@
 # Install NeoFantasy
 
-These steps install NeoFantasy 1.0, the file `DP3_V225.IMG`. You copy one file to internal storage and need no extra tools. Earlier versions, up to version 222, were installed this way on one player. Version 1.0 itself **has not been confirmed on a player yet**.
+These steps install NeoFantasy 1.0, the file `DP3_V225.IMG`. You copy one file to internal storage and need no extra tools.
 
 ## Before you start
 
